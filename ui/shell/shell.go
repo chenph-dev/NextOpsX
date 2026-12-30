@@ -191,7 +191,8 @@ func shellToggle(c *ui.Context, t *ui.Theme, active bool, label, icon string, on
 // the right and the intelligent ops drawer below.
 func hostWorkbench(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Column(c).Grow(1).FillHeight().FillWidth().MinHeight(0).Children(func() {
-		ui.Row(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
+		// 主视图区裁剪到自身边界，避免内容高度不足的资产面板溢出到智能体抽屉上。
+		ui.Row(c).Grow(1).FillWidth().MinHeight(0).Clip().Children(func() {
 			ui.Column(c).Grow(1).FillHeight().MinWidth(0).Children(func() {
 				hostMain(c, a, t)
 			})
@@ -225,6 +226,7 @@ func hostWorkbench(c *ui.Context, a *state.State, t *ui.Theme) {
 				a.SaveLayout()
 			}
 			ui.Column(c).Height(a.AIDrawerHeight()).Shrink(0).FillWidth().MinHeight(0).
+				Background(t.Background).
 				BorderWidth(1, 0, 0, 0).BorderColor(t.Border).Children(func() {
 				ai.Panel(c, a)
 			})

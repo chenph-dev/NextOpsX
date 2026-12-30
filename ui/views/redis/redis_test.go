@@ -181,3 +181,24 @@ func TestRedisTruncatedPreview(t *testing.T) {
 		t.Fatalf("truncated hint missing: %q", tt.Texts())
 	}
 }
+
+func TestRedisPanelKeepsAIDrawerClearAtMinHeight(t *testing.T) {
+	a := redisTestApp()
+	a.Layout.AIOpen = true
+	a.Layout.AIHeight = 320
+	a.AI.Configured = true
+	a.AI.Model = "test-model"
+	tt := ui.NewTester(shell.Shell(a), 1100, 600)
+	run, ok := tt.Find("执行")
+	if !ok {
+		t.Fatalf("execute button missing: %q", tt.Texts())
+	}
+	closeAI, ok := tt.Find("关闭智能运维")
+	if !ok {
+		t.Fatalf("AI drawer close button missing: %q", tt.Texts())
+	}
+	if run.Y+run.H > closeAI.Y {
+		t.Fatalf("asset panel overflows into AI drawer: execute bottom %.1f, AI header top %.1f",
+			run.Y+run.H, closeAI.Y)
+	}
+}

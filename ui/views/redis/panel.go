@@ -204,7 +204,7 @@ func redisInfo(c *ui.Context, a *state.State, t *ui.Theme) {
 
 func redisCommandTerminal(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Divider(c)
-	ui.Column(c).Height(220).Shrink(0).Background(t.Surface).
+	ui.Column(c).Height(220).MinHeight(0).Background(t.Surface).
 		Border(1, t.Border).Radius(4).Children(func() {
 		ui.Row(c).Padding(4, 8).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, i18n.T("redis.command.title")).FontSize(theme.TextBody()).Bold()

@@ -7,7 +7,7 @@
     <name>NextOpsX</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LicenseRef-proprietary</project_license>
+  <project_license>MIT</project_license>
   <description>
     <p>
       NextOpsX is a desktop operations workbench: manage hosts over SSH and

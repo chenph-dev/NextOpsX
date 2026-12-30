@@ -14,6 +14,7 @@
 [![平台](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-4D4D4D?style=flat-square)](#环境要求)
 [![原生 UI](https://img.shields.io/badge/UI-native%20%C2%B7%20no%20WebView-7C3AED?style=flat-square)](#为什么选择-nextopsx)
 [![下载](https://img.shields.io/badge/download-latest%20release-2ea44f?style=flat-square&logo=github&logoColor=white)](https://github.com/chenph-dev/NextOpsX/releases/latest)
+[![License](https://img.shields.io/github/license/chenph-dev/NextOpsX?style=flat-square)](LICENSE)
 
 [English](README.md) · **简体中文**
 
@@ -324,6 +325,6 @@ resources          应用图标源文件
 
 <div align="center">
 
-[Releases](https://github.com/chenph-dev/NextOpsX/releases) · [Issues](https://github.com/chenph-dev/NextOpsX/issues) · [Changelog](CHANGELOG.md)
+[Releases](https://github.com/chenph-dev/NextOpsX/releases) · [Issues](https://github.com/chenph-dev/NextOpsX/issues) · [Changelog](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [MIT License](LICENSE)
 
 </div>

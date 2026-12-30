@@ -14,6 +14,7 @@ Built on the MyGo native UI — a single Go codebase, no WebView required.
 [![Platforms](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-4D4D4D?style=flat-square)](#requirements)
 [![Native UI](https://img.shields.io/badge/UI-native%20%C2%B7%20no%20WebView-7C3AED?style=flat-square)](#why-nextopsx)
 [![Download](https://img.shields.io/badge/download-latest%20release-2ea44f?style=flat-square&logo=github&logoColor=white)](https://github.com/chenph-dev/NextOpsX/releases/latest)
+[![License](https://img.shields.io/github/license/chenph-dev/NextOpsX?style=flat-square)](LICENSE)
 
 **English** · [简体中文](README_CN.md)
 
@@ -324,6 +325,6 @@ resources          Application icon sources
 
 <div align="center">
 
-[Releases](https://github.com/chenph-dev/NextOpsX/releases) · [Issues](https://github.com/chenph-dev/NextOpsX/issues) · [Changelog](CHANGELOG.md)
+[Releases](https://github.com/chenph-dev/NextOpsX/releases) · [Issues](https://github.com/chenph-dev/NextOpsX/issues) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT License](LICENSE)
 
 </div>

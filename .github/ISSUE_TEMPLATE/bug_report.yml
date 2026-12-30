@@ -1,0 +1,82 @@
+name: 问题反馈
+description: 报告可复现的 Bug 或异常行为
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先搜索是否已有相同 Issue。
+        **请勿在此粘贴真实密码、私钥、主机地址或完整凭据。**
+        如果是安全漏洞，请通过 Security → Report a vulnerability 私密报告。
+  - type: input
+    id: version
+    attributes:
+      label: NextOpsX 版本
+      placeholder: 例如 0.2.7（设置 → 关于可见）
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统
+      options:
+        - Linux
+        - Windows
+        - macOS
+        - 其他
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: 安装方式
+      options:
+        - 源码运行（go run . / go tool mygo dev）
+        - .deb
+        - .flatpak
+        - .tar.gz
+        - Windows 安装包
+        - macOS .dmg
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 请按顺序描述操作步骤
+      placeholder: |
+        1. 新建 SSH 资产 ...
+        2. 打开 SFTP 抽屉 ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志或截图
+      description: 相关日志、错误提示或界面截图（请先脱敏）
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其他信息
+      description: 主题、界面语言、缩放比例、是否使用 SSH 隧道等
+    validations:
+      required: false

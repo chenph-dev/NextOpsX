@@ -63,6 +63,12 @@ var (
 		"app.readUISettingsFailed": "读取界面设置失败：%s",
 		"app.connectFailed":        "连接失败: %s",
 		"app.terminalFailed":       "创建终端失败: %s",
+
+		// Frameless custom window title bar (Linux).
+		"window.minimize": "最小化",
+		"window.maximize": "最大化",
+		"window.close":    "关闭窗口",
+		"window.theme":    "切换主题",
 	}
 
 	coreEn = map[string]string{
@@ -124,6 +130,12 @@ var (
 		"app.readUISettingsFailed": "Failed to read interface settings: %s",
 		"app.connectFailed":        "Connection failed: %s",
 		"app.terminalFailed":       "Failed to create terminal: %s",
+
+		// Frameless custom window title bar (Linux).
+		"window.minimize": "Minimize",
+		"window.maximize": "Maximize",
+		"window.close":    "Close window",
+		"window.theme":    "Toggle theme",
 	}
 )
 

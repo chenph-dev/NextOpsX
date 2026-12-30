@@ -229,7 +229,8 @@ func commandItemRow(c *ui.Context, a *state.State, item state.CommandItem, t *ui
 			}
 		})
 		if item.Output != "" && a.Snippets.HistoryOpen[item.HistoryID] {
-			ui.Column(c).Background(theme.TerminalBg).Border(1, theme.TerminalBorder).Radius(6).
+			pal := theme.TerminalColors(t)
+			ui.Column(c).Background(pal.Background).Border(1, pal.Border).Radius(6).
 				Padding(8).Children(func() {
 				components.TerminalOutput(c, item.Output, 140)
 			})

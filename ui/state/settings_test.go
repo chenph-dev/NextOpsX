@@ -57,6 +57,8 @@ func TestNewAssetFormsLeaveSettings(t *testing.T) {
 
 func TestSetThemeNormalizes(t *testing.T) {
 	a := &State{}
+	var applied []string
+	a.SetThemeApplier(func(theme string) { applied = append(applied, theme) })
 	a.SetTheme("light")
 	if a.Settings.Theme != "light" {
 		t.Fatalf("theme = %q", a.Settings.Theme)
@@ -64,6 +66,9 @@ func TestSetThemeNormalizes(t *testing.T) {
 	a.SetTheme("neon")
 	if a.Settings.Theme != "system" {
 		t.Fatalf("invalid theme = %q", a.Settings.Theme)
+	}
+	if len(applied) != 2 || applied[0] != "light" || applied[1] != "system" {
+		t.Fatalf("applied themes = %v", applied)
 	}
 }
 

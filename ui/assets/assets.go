@@ -82,6 +82,12 @@ func FolderSVG() *ui.SVG {
 	return SVG("folder")
 }
 
+// AppBitmap returns the application icon used in the custom window title bar.
+func AppBitmap() *ui.Bitmap {
+	iconsOnce.Do(loadIcons)
+	return bitmaps["nextopsx"]
+}
+
 // ObjectSVG returns one of the database object icons: table, view or field.
 func ObjectSVG(name string) *ui.SVG {
 	return SVG(name)

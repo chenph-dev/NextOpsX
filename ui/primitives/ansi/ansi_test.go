@@ -8,7 +8,7 @@ import (
 )
 
 func TestANSISpansInvalidExtendedColor(t *testing.T) {
-	spans := Spans("\x1b[38;5;999mX\x1b[0mY")
+	spans := Spans("\x1b[38;5;999mX\x1b[0mY", nil)
 	var text strings.Builder
 	for _, s := range spans {
 		text.WriteString(s.Text)
@@ -22,7 +22,7 @@ func TestANSISpansInvalidExtendedColor(t *testing.T) {
 }
 
 func TestANSISpansParsesColors(t *testing.T) {
-	spans := Spans("\x1b[31mred\x1b[0m plain\x1b[2J")
+	spans := Spans("\x1b[31mred\x1b[0m plain\x1b[2J", nil)
 	var got strings.Builder
 	for _, s := range spans {
 		got.WriteString(s.Text)
@@ -42,7 +42,7 @@ func TestANSISpansParsesColors(t *testing.T) {
 }
 
 func TestANSISpansExtendedColors(t *testing.T) {
-	spans := Spans("\x1b[38;5;196mX\x1b[0m\x1b[38;2;1;2;3mY\x1b[0m")
+	spans := Spans("\x1b[38;5;196mX\x1b[0m\x1b[38;2;1;2;3mY\x1b[0m", nil)
 	var got strings.Builder
 	for _, s := range spans {
 		got.WriteString(s.Text)

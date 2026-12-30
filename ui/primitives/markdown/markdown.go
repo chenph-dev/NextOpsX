@@ -626,7 +626,7 @@ func View(c *ui.Context, src string) {
 	t := c.Theme()
 	blocks := mdParse(src)
 	if len(blocks) == 0 {
-		ui.Text(c, src).FontSize(theme.TextBody()).Wrap()
+		ui.Text(c, src).FontSize(theme.TextBody()).TextColor(t.Text).Wrap()
 		return
 	}
 	ui.Column(c).Gap(6).Children(func() {
@@ -638,7 +638,7 @@ func mdRenderBlocks(c *ui.Context, blocks []Block, t *ui.Theme) {
 	for _, b := range blocks {
 		switch b.Kind {
 		case Paragraph:
-			mdParagraph(c, b.Inlines, 12, false, t)
+			mdParagraph(c, b.Inlines, 13, false, t)
 		case Heading:
 			size := float32(13)
 			switch b.Level {
@@ -654,7 +654,8 @@ func mdRenderBlocks(c *ui.Context, blocks []Block, t *ui.Theme) {
 			ui.Scroll(c).MaxHeight(320).Children(func() {
 				ui.Column(c).Background(t.Background).Border(1, t.Border).Radius(4).
 					Padding(6, 8).Children(func() {
-					ui.Text(c, b.Text).Font("monospace").FontSize(theme.TextBodySmall()).Wrap()
+					ui.Text(c, b.Text).Font("monospace").FontSize(theme.TextBodySmall()).
+						TextColor(t.Text).Wrap()
 				})
 			})
 		case Rule:
@@ -718,8 +719,8 @@ func mdTableCell(c *ui.Context, inlines []Inline, align TableAlign, header bool,
 	if len(spans) == 0 {
 		return
 	}
-	text := ui.RichText(c, spans...).FontSize(theme.TextBodySmall()).LineHeight(1.4).
-		TextAlign(mdTableAlign(align))
+	text := ui.RichText(c, spans...).FontSize(theme.TextBody()).LineHeight(1.4).
+		TextColor(t.Text).TextAlign(mdTableAlign(align))
 	if header {
 		text = text.Bold()
 	}
@@ -741,7 +742,8 @@ func mdParagraph(c *ui.Context, inlines []Inline, size float32, bold bool, t *ui
 	if len(spans) == 0 {
 		return
 	}
-	text := ui.RichText(c, spans...).FontSize(theme.FontSize(size)).LineHeight(1.5)
+	text := ui.RichText(c, spans...).FontSize(theme.FontSize(size)).LineHeight(1.5).
+		TextColor(t.Text)
 	if bold {
 		text = text.Bold()
 	}
@@ -762,7 +764,7 @@ func mdSpans(inlines []Inline, st mdStyle, t *ui.Theme) []ui.Span {
 		case CodeSpan:
 			out = append(out, ui.Span{
 				Text: " " + in.Text + " ", Font: "monospace",
-				Background: t.SurfaceHover, Weight: st.weight,
+				Color: t.Text, Background: t.SurfaceHover, Weight: st.weight,
 			})
 		case Emphasis:
 			next := st

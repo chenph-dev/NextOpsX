@@ -6,6 +6,9 @@ func TestIconsLoad(t *testing.T) {
 	if FolderSVG() == nil {
 		t.Fatal("folder icon missing")
 	}
+	if AppBitmap() == nil {
+		t.Fatal("application icon missing")
+	}
 	for _, protocol := range []string{
 		"mysql", "postgres", "sqlite", "sqlserver", "clickhouse",
 		"redis", "elasticsearch", "ssh", "winrm",

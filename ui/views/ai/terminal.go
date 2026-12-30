@@ -53,12 +53,14 @@ func aiTerminalBubble(c *ui.Context, a *state.State, msg convstore.Message, meta
 		copyText += "\n" + msg.Content
 	}
 
+	t := c.Theme()
+	pal := theme.TerminalColors(t)
 	ui.Column(c).AlignItems(ui.Start).Gap(2).Children(func() {
 		ui.Column(c).MaxWidthPercent(100).AlignItems(ui.Stretch).
-			Background(theme.TerminalBg).Border(1, theme.TerminalBorder).Radius(8).
+			Background(pal.Background).Border(1, pal.Border).Radius(8).
 			Padding(8, 10).Gap(6).Children(func() {
 			ui.Button(c, head).Font("monospace").FontSize(theme.TextBodySmall()).
-				TextColor(theme.TerminalFg).Background(theme.TerminalBg).SingleLine().MinWidth(0).
+				TextColor(pal.Text).Background(pal.Background).SingleLine().MinWidth(0).
 				Justify(ui.Start).Tooltip(command).
 				OnClick(func() { a.ToggleToolOutput(msg.ID) })
 			if open {
@@ -66,7 +68,9 @@ func aiTerminalBubble(c *ui.Context, a *state.State, msg convstore.Message, meta
 			}
 		})
 		ui.Row(c).Justify(ui.Start).Children(func() {
-			aiBubbleToolbar(c, theme.TerminalMuted, aiCopyAction(copyText))
+			// The toolbar sits outside the dark terminal card, so it must use
+			// the window theme rather than the fixed terminal palette.
+			aiBubbleToolbar(c, c.Theme().TextMuted, aiCopyAction(copyText))
 		})
 	})
 }

@@ -101,7 +101,7 @@ func aiAssistantBubble(c *ui.Context, text string, t *ui.Theme) {
 	ui.Column(c).AlignItems(ui.Start).Gap(2).Children(func() {
 		ui.Row(c).AlignItems(ui.Start).Children(func() {
 			ui.Column(c).MaxWidth(720).AlignItems(ui.Stretch).Padding(8, 10).Radius(8).
-				Background(t.Surface).Children(func() {
+				Background(t.Surface).Border(1, t.Border).Children(func() {
 				markdown.View(c, text)
 			})
 		})

@@ -60,21 +60,24 @@ func aiHeader(c *ui.Context, a *state.State, t *ui.Theme) {
 			if a.AI.Busy() {
 				ui.Button(c, i18n.T("ai.action.cancel")).OnClick(a.CancelAIRun)
 			}
-			ui.Button(c, i18n.T("ai.action.newConversation")).OnClick(a.NewAIConversation)
+			components.IconButtonWith(c, t, "plus", i18n.T("ai.action.newConversation"),
+				components.IconButtonOptions{Style: components.IconButtonCompact}, a.NewAIConversation)
 
-			history := ui.Button(c, i18n.T("ai.action.history"))
-			history = history.OnClick(func() { a.AI.HistoryOpen = !a.AI.HistoryOpen })
+			history := components.IconButtonWith(c, t, "clock", i18n.T("ai.action.history"),
+				components.IconButtonOptions{Style: components.IconButtonCompact},
+				func() { a.AI.HistoryOpen = !a.AI.HistoryOpen })
 			ui.Popover(c, history, &a.AI.HistoryOpen, func() {
 				aiHistoryPanel(c, a, t)
 			})
 
-			clear := ui.Button(c, i18n.T("ai.action.clear"))
-			if a.AI.Busy() || a.AI.State == session.StateAwaitingApproval || len(a.AI.Messages) == 0 {
-				clear = clear.Disabled(true)
-			}
-			clear.OnClick(a.ClearAIConversation)
+			clearDisabled := a.AI.Busy() || a.AI.State == session.StateAwaitingApproval || len(a.AI.Messages) == 0
+			components.IconButtonWith(c, t, "trash", i18n.T("ai.action.clear"),
+				components.IconButtonOptions{Style: components.IconButtonCompact, Disabled: clearDisabled},
+				a.ClearAIConversation)
 
-			ui.Button(c, i18n.T("ai.action.settings")).OnClick(func() { a.OpenSettings(state.SettingsModel) })
+			components.IconButtonWith(c, t, "sliders", i18n.T("ai.action.settings"),
+				components.IconButtonOptions{Style: components.IconButtonCompact},
+				func() { a.OpenSettings(state.SettingsModel) })
 
 			aiDrawerIcon(c, t, "chevron-down", i18n.T("ai.drawer.collapse"), a.CloseAIDrawer)
 			aiDrawerIcon(c, t, "close", i18n.T("ai.drawer.close"), a.CloseAIDrawer)
@@ -236,22 +239,23 @@ func aiSuggestions(protocol string) []string {
 }
 
 func aiRunningBlock(c *ui.Context, a *state.State) {
+	pal := theme.TerminalColors(c.Theme())
 	ui.Column(c).MaxWidthPercent(100).AlignItems(ui.Stretch).
-		Background(theme.TerminalBg).Border(1, theme.TerminalBorder).Radius(8).
+		Background(pal.Background).Border(1, pal.Border).Radius(8).
 		Padding(8, 10).Gap(6).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Spinner(c)
 			ui.Text(c, "$ "+text.Truncate(a.AI.RunningCommand, 72)).
-				Font("monospace").FontSize(theme.TextBodySmall()).TextColor(theme.TerminalFg).
+				Font("monospace").FontSize(theme.TextBodySmall()).TextColor(pal.Text).
 				SingleLine().Grow(1).MinWidth(0).Tooltip(a.AI.RunningCommand)
 			if a.AI.RunningPlan {
 				ui.Text(c, i18n.T("ai.status.plan")).FontSize(theme.TextBodySmall()).
-					TextColor(theme.TerminalFg)
+					TextColor(pal.Text)
 			}
 			if !a.AI.RunStartedAt.IsZero() {
 				elapsed := time.Since(a.AI.RunStartedAt).Seconds()
 				ui.Text(c, fmt.Sprintf("%.0fs", elapsed)).FontSize(theme.TextBodySmall()).
-					TextColor(theme.TerminalMuted)
+					TextColor(pal.Muted)
 			}
 		})
 		if a.AI.RunOutput != "" {

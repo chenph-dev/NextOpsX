@@ -43,14 +43,46 @@ var Bright = []ui.Color{
 	ui.RGB(250, 250, 250),
 }
 
+// Light terminal ANSI colors, darkened for contrast on a light background.
+var lightBasic = []ui.Color{
+	ui.RGB(24, 24, 27),    // black
+	ui.RGB(185, 28, 28),   // red
+	ui.RGB(21, 128, 61),   // green
+	ui.RGB(161, 98, 7),    // yellow
+	ui.RGB(29, 78, 216),   // blue
+	ui.RGB(162, 28, 175),  // magenta
+	ui.RGB(14, 116, 144),  // cyan
+	ui.RGB(113, 113, 122), // white
+}
+
+var lightBright = []ui.Color{
+	ui.RGB(82, 82, 91),
+	ui.RGB(220, 38, 38),
+	ui.RGB(22, 163, 74),
+	ui.RGB(202, 138, 4),
+	ui.RGB(37, 99, 235),
+	ui.RGB(192, 38, 211),
+	ui.RGB(8, 145, 178),
+	ui.RGB(63, 63, 70),
+}
+
+func paletteFor(t *ui.Theme) (basic, bright []ui.Color) {
+	if t != nil && !t.Dark {
+		return lightBasic, lightBright
+	}
+	return Basic, Bright
+}
+
 // ansiSpans parses ANSI SGR colors and styles from terminal output. Other
 // escape sequences (cursor movement, erase, OSC hyperlinks) are removed.
-func Spans(s string) []ui.Span {
+func Spans(s string, t *ui.Theme) []ui.Span {
 	// Progress output uses carriage returns; show each update on its own line
 	// rather than letting \r corrupt the paragraph layout.
 	s = strings.ReplaceAll(s, "\r\n", "\n")
 	s = strings.ReplaceAll(s, "\r", "\n")
 
+	basic, bright := paletteFor(t)
+	pal := theme.TerminalColors(t)
 	var spans []ui.Span
 	var buf strings.Builder
 	st := ansiStyle{}
@@ -59,7 +91,7 @@ func Spans(s string) []ui.Span {
 		if buf.Len() == 0 {
 			return
 		}
-		sp := st.span(buf.String())
+		sp := st.span(buf.String(), pal)
 		buf.Reset()
 		if n := len(spans); n > 0 && sameSpanStyle(spans[n-1], sp) {
 			spans[n-1].Text += sp.Text
@@ -90,7 +122,7 @@ func Spans(s string) []ui.Span {
 			if s[j] == 'm' {
 				// Flush with the old style before the SGR changes it.
 				flush()
-				st.applySGR(s[i+2 : j])
+				st.applySGR(s[i+2:j], basic, bright)
 			}
 			i = j + 1
 		case ']': // OSC: skip to BEL or ST
@@ -123,7 +155,7 @@ func Spans(s string) []ui.Span {
 	return spans
 }
 
-func (s *ansiStyle) applySGR(params string) {
+func (s *ansiStyle) applySGR(params string, basic, bright []ui.Color) {
 	if params == "" {
 		*s = ansiStyle{}
 		return
@@ -159,9 +191,9 @@ func (s *ansiStyle) applySGR(params string) {
 		case n == 27:
 			s.inverse = false
 		case n >= 30 && n <= 37:
-			s.fg, s.hasFg = Basic[n-30], true
+			s.fg, s.hasFg = basic[n-30], true
 		case n == 38:
-			if color, used, ok := parseExtendedColor(parts[i+1:]); used > 0 {
+			if color, used, ok := parseExtendedColor(parts[i+1:], basic, bright); used > 0 {
 				i += used
 				if ok {
 					s.fg, s.hasFg = color, true
@@ -170,9 +202,9 @@ func (s *ansiStyle) applySGR(params string) {
 		case n == 39:
 			s.fg, s.hasFg = ui.Color{}, false
 		case n >= 40 && n <= 47:
-			s.bg, s.hasBg = Basic[n-40], true
+			s.bg, s.hasBg = basic[n-40], true
 		case n == 48:
-			if color, used, ok := parseExtendedColor(parts[i+1:]); used > 0 {
+			if color, used, ok := parseExtendedColor(parts[i+1:], basic, bright); used > 0 {
 				i += used
 				if ok {
 					s.bg, s.hasBg = color, true
@@ -181,17 +213,17 @@ func (s *ansiStyle) applySGR(params string) {
 		case n == 49:
 			s.bg, s.hasBg = ui.Color{}, false
 		case n >= 90 && n <= 97:
-			s.fg, s.hasFg = Bright[n-90], true
+			s.fg, s.hasFg = bright[n-90], true
 		case n >= 100 && n <= 107:
-			s.bg, s.hasBg = Bright[n-100], true
+			s.bg, s.hasBg = bright[n-100], true
 		}
 	}
 }
 
-func parseExtendedColor(rest []string) (ui.Color, int, bool) {
+func parseExtendedColor(rest []string, basic, bright []ui.Color) (ui.Color, int, bool) {
 	if len(rest) >= 2 && rest[0] == "5" {
 		if n, err := strconv.Atoi(rest[1]); err == nil {
-			if color, ok := ansiColor(n); ok {
+			if color, ok := ansiColor(n, basic, bright); ok {
 				return color, 2, true
 			}
 		}
@@ -209,12 +241,12 @@ func parseExtendedColor(rest []string) (ui.Color, int, bool) {
 	return ui.Color{}, 0, false
 }
 
-func ansiColor(n int) (ui.Color, bool) {
+func ansiColor(n int, basic, bright []ui.Color) (ui.Color, bool) {
 	switch {
-	case n >= 0 && n < len(Basic):
-		return Basic[n], true
+	case n >= 0 && n < len(basic):
+		return basic[n], true
 	case n >= 8 && n < 16:
-		return Bright[n-8], true
+		return bright[n-8], true
 	case n >= 16 && n <= 231:
 		n -= 16
 		levels := [...]uint8{0, 95, 135, 175, 215, 255}
@@ -229,13 +261,13 @@ func ansiColor(n int) (ui.Color, bool) {
 	return ui.Color{}, false
 }
 
-func (s ansiStyle) span(text string) ui.Span {
-	fg := theme.TerminalFg
+func (s ansiStyle) span(text string, pal theme.TerminalPalette) ui.Span {
+	fg := pal.Text
 	if s.hasFg {
 		fg = s.fg
 	}
 	if s.dim {
-		fg = theme.TerminalMuted
+		fg = pal.Muted
 	}
 	sp := ui.Span{
 		Text:      text,
@@ -247,7 +279,7 @@ func (s ansiStyle) span(text string) ui.Span {
 		sp.Weight = 600
 	}
 	if s.inverse {
-		sp.Color = theme.TerminalBg
+		sp.Color = pal.Background
 		if s.hasBg {
 			sp.Color = s.bg
 		}

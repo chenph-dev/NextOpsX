@@ -86,6 +86,18 @@ type State struct {
 	// rebuildChrome rebuilds native chrome whose labels depend on the
 	// language (menu bar, tray). main installs it; nil in tests.
 	rebuildChrome func()
+	// applyTheme syncs the native window chrome (title bar, menus) with the
+	// UI theme. main installs it; nil in tests.
+	applyTheme func(theme string)
+
+	// Frameless window controls, installed on Linux where the compositor's
+	// title bar cannot follow the app theme. nil in tests and on native-chrome
+	// platforms.
+	minimizeWindow    func()
+	toggleMaximizeWin func()
+	closeWindow       func()
+	fullScreenWindow  func() bool
+	customTitleBar    bool
 }
 
 // LayoutState holds the workbench's auxiliary panes. The main view is chosen
@@ -290,6 +302,51 @@ func (a *State) SetNotifier(fn func(title, body string)) {
 // native chrome (menu bar and tray). main sets it once the window exists.
 func (a *State) SetChromeRebuilder(fn func()) {
 	a.rebuildChrome = fn
+}
+
+// SetThemeApplier installs the callback that syncs native window chrome
+// with the UI theme. main sets it before the window is created.
+func (a *State) SetThemeApplier(fn func(theme string)) {
+	a.applyTheme = fn
+}
+
+// SetWindowControls installs the callbacks for a frameless custom title bar.
+// main sets it on Linux, where compositor title bars ignore the app theme.
+func (a *State) SetWindowControls(minimize, toggleMaximize, close func(), fullScreen func() bool) {
+	a.minimizeWindow = minimize
+	a.toggleMaximizeWin = toggleMaximize
+	a.closeWindow = close
+	a.fullScreenWindow = fullScreen
+	a.customTitleBar = minimize != nil || toggleMaximize != nil || close != nil
+}
+
+// CustomTitleBar reports whether the shell should draw its own title bar.
+func (a *State) CustomTitleBar() bool { return a.customTitleBar }
+
+// WindowFullScreen reports the frameless window's full-screen state.
+func (a *State) WindowFullScreen() bool {
+	return a.fullScreenWindow != nil && a.fullScreenWindow()
+}
+
+// MinimizeWindow minimizes the frameless window.
+func (a *State) MinimizeWindow() {
+	if a.minimizeWindow != nil {
+		a.minimizeWindow()
+	}
+}
+
+// ToggleMaximizeWindow maximizes or restores the frameless window.
+func (a *State) ToggleMaximizeWindow() {
+	if a.toggleMaximizeWin != nil {
+		a.toggleMaximizeWin()
+	}
+}
+
+// CloseWindow closes the frameless window.
+func (a *State) CloseWindow() {
+	if a.closeWindow != nil {
+		a.closeWindow()
+	}
 }
 
 func (a *State) notifyUser(title, body string) {

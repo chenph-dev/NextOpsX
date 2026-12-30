@@ -140,6 +140,9 @@ func (a *State) SetTheme(theme string) {
 	a.Settings.Theme = theme
 	a.Settings.ThemeIndex = ThemeIndex(theme)
 	a.Settings.UIErr = ""
+	if a.applyTheme != nil {
+		a.applyTheme(theme)
+	}
 	a.saveUIPrefs()
 }
 

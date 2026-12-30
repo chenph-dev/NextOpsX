@@ -10,6 +10,7 @@ import (
 
 	"nextopsx/i18n"
 	"nextopsx/service/backend"
+	configstore "nextopsx/store/config"
 	"nextopsx/ui/shell"
 	"nextopsx/ui/state"
 )
@@ -34,10 +35,17 @@ func main() {
 		log.Fatal(err)
 	}
 
+	// 同步原生窗口外观（标题栏、菜单等）与已保存的界面主题；
+	// 未显式指定时跟随系统。
+	mygo.Theme.SetSource(themeSource(a.Settings.Theme))
+	a.SetThemeApplier(func(theme string) {
+		mygo.Theme.SetSource(themeSource(theme))
+	})
+
 	installMenu(a)
 
 	mygo.App.WhenReady(func() {
-		win := mygo.NewWindow(mygo.WindowOptions{
+		opts := mygo.WindowOptions{
 			Title:     "NextOpsX",
 			Width:     1200,
 			Height:    800,
@@ -47,8 +55,28 @@ func main() {
 			// 默认隐藏原生菜单栏，Alt / F10 可临时唤出；快捷键始终有效。
 			AutoHideMenuBar: true,
 			Content:         ui.View(shell.Shell(a)),
-		})
+		}
+		if runtime.GOOS == "linux" {
+			// Linux 桌面（尤其 KDE Wayland）的原生标题栏由合成器绘制，
+			// 不跟随应用主题；改为无边框窗口，由 UI 自绘标题栏。
+			opts.Frameless = true
+		}
+		win := mygo.NewWindow(opts)
 		a.Attach(win)
+		if runtime.GOOS == "linux" {
+			a.SetWindowControls(
+				win.Minimize,
+				func() {
+					if win.IsMaximized() {
+						win.Unmaximize()
+					} else {
+						win.Maximize()
+					}
+				},
+				win.Close,
+				win.IsFullScreen,
+			)
+		}
 		a.RestoreWorkspace()
 
 		// 桌面通知：窗口在前台时不打扰。
@@ -96,6 +124,17 @@ func main() {
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
+	}
+}
+
+func themeSource(theme string) mygo.ThemeSource {
+	switch configstore.NormalizeTheme(theme) {
+	case configstore.ThemeLight:
+		return mygo.ThemeLight
+	case configstore.ThemeDark:
+		return mygo.ThemeDark
+	default:
+		return mygo.ThemeSystem
 	}
 }
 

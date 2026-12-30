@@ -1,6 +1,6 @@
 // Package theme holds the app's visual tokens: theme construction, interface
-// scale and the fixed terminal palette. It is the single place views take
-// colors and font sizes from.
+// scale and the terminal palette. It is the single place views take colors
+// and font sizes from.
 package theme
 
 import "github.com/egoist/mygo/ui"
@@ -12,14 +12,41 @@ const (
 	ModeDark   = "dark"
 )
 
-// Terminal palette: intentionally fixed rather than following the window
-// theme, so command output reads as a terminal in both light and dark UIs.
-var (
-	TerminalBg     = ui.RGB(24, 24, 27)
-	TerminalBorder = ui.RGB(63, 63, 70)
-	TerminalFg     = ui.RGB(228, 228, 231)
-	TerminalMuted  = ui.RGB(161, 161, 170)
-)
+// TerminalPalette holds the colors of command output cards.
+type TerminalPalette struct {
+	Background ui.Color
+	Border     ui.Color
+	Text       ui.Color
+	Muted      ui.Color
+}
+
+// TerminalColors returns the terminal palette for the current window theme:
+// dark command cards in dark mode, light cards matching the window in light
+// mode.
+func TerminalColors(t *ui.Theme) TerminalPalette {
+	if t != nil && !t.Dark {
+		bg, border, text, muted := t.Background, t.Border, t.Text, t.TextMuted
+		if bg.A == 0 {
+			bg = ui.RGB(255, 255, 255)
+		}
+		if border.A == 0 {
+			border = ui.RGB(217, 217, 222)
+		}
+		if text.A == 0 {
+			text = ui.RGB(24, 24, 27)
+		}
+		if muted.A == 0 {
+			muted = ui.RGB(113, 113, 122)
+		}
+		return TerminalPalette{Background: bg, Border: border, Text: text, Muted: muted}
+	}
+	return TerminalPalette{
+		Background: ui.RGB(24, 24, 27),
+		Border:     ui.RGB(63, 63, 70),
+		Text:       ui.RGB(228, 228, 231),
+		Muted:      ui.RGB(161, 161, 170),
+	}
+}
 
 // Base themes are created once; each frame copies one and applies the
 // desktop's preferences, so an explicit theme keeps accent, contrast and text

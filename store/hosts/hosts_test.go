@@ -413,3 +413,44 @@ func TestHostKeyFingerprint_Roundtrip(t *testing.T) {
 		t.Errorf("写入指纹不应覆盖既有 params: %+v", meta.Params)
 	}
 }
+
+func TestUpdateHostParamsNilPreservesEmptyClears(t *testing.T) {
+	t.Setenv("NEXTOPSX_DATA_DIR", t.TempDir())
+	t.Setenv("NEXTOPSX_TEST_NO_KEYRING", "1")
+	app, err := store.Open()
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer closeDB(app)
+	s := NewHostsStore(app)
+	id, err := s.SaveHost(HostInput{
+		Name: "db", Protocol: "redis", Addr: "10.0.0.7", Port: 6379,
+		User: "default", AuthType: "password", Secret: "x",
+		Params: map[string]any{"tunnelHostID": "jump"},
+	})
+	if err != nil {
+		t.Fatalf("SaveHost: %v", err)
+	}
+	// nil Params preserves existing params (e.g. TOFU fingerprints).
+	if err := s.UpdateHost(id, HostInput{
+		Name: "db", Protocol: "redis", Addr: "10.0.0.7", Port: 6379,
+		User: "default", AuthType: "password",
+	}); err != nil {
+		t.Fatalf("UpdateHost(nil): %v", err)
+	}
+	meta, _ := s.HostMetaByID(id)
+	if meta.Params["tunnelHostID"] != "jump" {
+		t.Fatalf("nil params should preserve params: %+v", meta.Params)
+	}
+	// An explicit empty map clears params.
+	if err := s.UpdateHost(id, HostInput{
+		Name: "db", Protocol: "redis", Addr: "10.0.0.7", Port: 6379,
+		User: "default", AuthType: "password", Params: map[string]any{},
+	}); err != nil {
+		t.Fatalf("UpdateHost(empty): %v", err)
+	}
+	meta, _ = s.HostMetaByID(id)
+	if len(meta.Params) != 0 {
+		t.Fatalf("empty params should clear params: %+v", meta.Params)
+	}
+}

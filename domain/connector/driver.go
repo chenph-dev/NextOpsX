@@ -1,5 +1,10 @@
 package connector
 
+import (
+	"context"
+	"net"
+)
+
 // Config 构造连接所需的配置：通用字段 + connector 专属参数。
 type Config struct {
 	Addr     string
@@ -7,6 +12,12 @@ type Config struct {
 	User     string
 	Password string
 	Params   map[string]any // connector 专属参数，key 见 Connector.Params schema
+
+	// DialContext optionally replaces the transport dialing for this
+	// connection, e.g. an SSH tunnel to the target. The target address stays
+	// the asset's original host:port so TLS/SNI and driver behavior stay
+	// unchanged; nil means a direct TCP connection.
+	DialContext func(ctx context.Context, network, addr string) (net.Conn, error)
 }
 
 // Guardrail 危险判定协议（映射 guardrail 包的协议语义）。

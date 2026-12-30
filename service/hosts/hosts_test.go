@@ -3,6 +3,7 @@ package hosts
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"nextopsx/service/executor"
@@ -108,5 +109,31 @@ func TestTestConnectionSQLite(t *testing.T) {
 	}
 	if !ok {
 		t.Fatal("sqlite connection test should succeed")
+	}
+}
+
+func TestTestConnectionTunnelValidatesJumpHost(t *testing.T) {
+	s := openTestService(t)
+	_, err := s.TestConnection(hoststore.HostInput{
+		Protocol: "mysql", Addr: "10.0.0.8", Port: 3306, User: "root", Secret: "x",
+		Params: map[string]any{"database": "app", "tunnelHostID": "missing"},
+	})
+	if err == nil || !strings.Contains(err.Error(), "SSH 隧道资产不存在") {
+		t.Fatalf("missing jump host error = %v", err)
+	}
+	// A non-SSH asset cannot be a jump host.
+	dbID, err := s.CreateHost(hoststore.HostInput{
+		Name: "redis", Protocol: "redis", Addr: "10.0.0.7", Port: 6379,
+		User: "default", AuthType: "password", Secret: "x",
+	})
+	if err != nil {
+		t.Fatalf("CreateHost: %v", err)
+	}
+	_, err = s.TestConnection(hoststore.HostInput{
+		Protocol: "mysql", Addr: "10.0.0.8", Port: 3306, User: "root", Secret: "x",
+		Params: map[string]any{"database": "app", "tunnelHostID": dbID},
+	})
+	if err == nil || !strings.Contains(err.Error(), "不是 SSH 资产") {
+		t.Fatalf("non-SSH jump host error = %v", err)
 	}
 }

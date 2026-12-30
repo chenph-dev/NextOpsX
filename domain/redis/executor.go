@@ -4,6 +4,7 @@ package redis
 import (
 	"context"
 	"fmt"
+	"net"
 	"sort"
 	"strconv"
 	"strings"
@@ -41,7 +42,7 @@ func NewExecutor(cfg connector.Config) (connector.Capability, error) {
 	db := paramInt(cfg, "db", 0)
 
 	opt := &redis.Options{
-		Addr:         fmt.Sprintf("%s:%d", host, port),
+		Addr:         net.JoinHostPort(host, strconv.Itoa(port)),
 		Password:     password,
 		DB:           db,
 		DialTimeout:  5 * time.Second,
@@ -49,6 +50,9 @@ func NewExecutor(cfg connector.Config) (connector.Capability, error) {
 		WriteTimeout: 3 * time.Second,
 		// 运维场景避免网络抖动下写命令被自动重试重复执行（如 LPUSH 重复入队）。
 		MaxRetries: 0,
+	}
+	if cfg.DialContext != nil {
+		opt.Dialer = cfg.DialContext
 	}
 	return &executor{client: redis.NewClient(opt)}, nil
 }

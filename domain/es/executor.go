@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"sort"
 	"strings"
@@ -53,6 +54,11 @@ func NewExecutor(cfg connector.Config) (connector.Capability, error) {
 	}
 
 	tr := &http.Transport{}
+	if cfg.DialContext != nil {
+		tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+			return cfg.DialContext(ctx, network, addr)
+		}
+	}
 	if paramBool(cfg, "skipVerify") {
 		// 用户显式配置跳过 HTTPS 证书校验（自签证书场景）。
 		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec

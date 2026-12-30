@@ -3,6 +3,7 @@ package state
 import (
 	"errors"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -22,6 +23,12 @@ type HostParamField struct {
 	Required    bool
 	File        bool
 	Value       string
+}
+
+// TunnelOption is one SSH jump-host choice for an asset.
+type TunnelOption struct {
+	ID    string
+	Label string
 }
 
 // ProtocolOption is a choice in the host form's protocol picker.
@@ -50,6 +57,9 @@ type HostForm struct {
 	AutoApprove      string
 	AutoApproveLabel string
 	RdpPort          string
+	TunnelHostID     string
+	TunnelLabel      string
+	TunnelOptions    []TunnelOption
 	Params           []HostParamField
 
 	OriginalProtocol string
@@ -260,6 +270,7 @@ func (a *State) OpenNewHostForm() {
 		AutoApprove: "inherit", AutoApproveLabel: i18n.T("hosts.auto.inherit"), RdpPort: "3389",
 		ParentID: a.selectedParentID(),
 	}
+	a.refreshHostFormTunnelOptions()
 	a.Hosts.Form.seq = a.nextHostFormSeq()
 }
 
@@ -275,6 +286,7 @@ func (a *State) OpenNewFolderForm() {
 		AutoApprove: "inherit", AutoApproveLabel: i18n.T("hosts.auto.inherit"),
 		ParentID: a.selectedParentID(),
 	}
+	a.refreshHostFormTunnelOptions()
 	a.Hosts.Form.seq = a.nextHostFormSeq()
 }
 
@@ -311,6 +323,10 @@ func (a *State) OpenEditHostForm() {
 		Params:           hostParamFields(a.hostConnector(proto), n.Params),
 		OriginalProtocol: proto, OriginalAuthType: auth,
 	}
+	if id, ok := n.Params["tunnelHostID"].(string); ok {
+		a.Hosts.Form.TunnelHostID = strings.TrimSpace(id)
+	}
+	a.refreshHostFormTunnelOptions()
 	a.Hosts.Form.seq = a.nextHostFormSeq()
 }
 
@@ -358,6 +374,7 @@ func (a *State) SelectHostProtocol(protocol string) {
 	if a.HostFormIsWinRM() && f.RdpPort == "" {
 		f.RdpPort = "3389"
 	}
+	a.refreshHostFormTunnelOptions()
 	f.Err = ""
 	f.TestMsg = ""
 	f.TestOK = false
@@ -484,6 +501,94 @@ func autoApproveDisplay(v string) string {
 	}
 }
 
+// HostFormCanTunnel reports whether the form's protocol can connect through
+// an SSH jump host (network DB-like assets, not SSH/WinRM or local SQLite).
+func (a *State) HostFormCanTunnel() bool {
+	f := &a.Hosts.Form
+	if f.IsFolder || !a.HostFormNeedsHost() {
+		return false
+	}
+	return !a.HostFormIsSSH() && !a.HostFormIsWinRM()
+}
+
+// TunnelHostOptions lists SSH assets usable as the form's jump host, excluding
+// the asset being edited.
+func (a *State) TunnelHostOptions() []TunnelOption {
+	var out []TunnelOption
+	var walk func(nodes []hoststore.TreeNode)
+	walk = func(nodes []hoststore.TreeNode) {
+		for i := range nodes {
+			n := &nodes[i]
+			if n.NodeType == "folder" {
+				walk(n.Children)
+				continue
+			}
+			if n.ID == a.Hosts.Form.EditingID || !a.IsSSHProtocol(n.Protocol) {
+				continue
+			}
+			label := n.Name
+			if n.Addr != "" {
+				label += " (" + n.Addr + ")"
+			}
+			out = append(out, TunnelOption{ID: n.ID, Label: label})
+		}
+	}
+	walk(a.Roots)
+	sort.Slice(out, func(i, j int) bool { return out[i].Label < out[j].Label })
+	return out
+}
+
+// HostFormTunnelLabels returns the picker choices: "not used" plus SSH assets.
+func (a *State) HostFormTunnelLabels() []string {
+	f := &a.Hosts.Form
+	out := make([]string, 0, len(f.TunnelOptions)+1)
+	out = append(out, i18n.T("hosts.tunnel.none"))
+	for _, o := range f.TunnelOptions {
+		out = append(out, o.Label)
+	}
+	return out
+}
+
+// refreshHostFormTunnelOptions rebuilds the jump-host choices and maps the
+// selected ID to its display label.
+func (a *State) refreshHostFormTunnelOptions() {
+	f := &a.Hosts.Form
+	if !a.HostFormCanTunnel() {
+		f.TunnelHostID = ""
+		f.TunnelLabel = i18n.T("hosts.tunnel.none")
+		f.TunnelOptions = nil
+		return
+	}
+	f.TunnelOptions = a.TunnelHostOptions()
+	if f.TunnelHostID == "" {
+		f.TunnelLabel = i18n.T("hosts.tunnel.none")
+		return
+	}
+	for _, o := range f.TunnelOptions {
+		if o.ID == f.TunnelHostID {
+			f.TunnelLabel = o.Label
+			return
+		}
+	}
+	f.TunnelLabel = i18n.T("hosts.tunnel.missing")
+}
+
+// SyncHostTunnel maps the picker's display label back to the asset ID.
+func (a *State) SyncHostTunnel() {
+	f := &a.Hosts.Form
+	if f.TunnelLabel == i18n.T("hosts.tunnel.none") {
+		f.TunnelHostID = ""
+		return
+	}
+	for _, o := range f.TunnelOptions {
+		if o.Label == f.TunnelLabel {
+			f.TunnelHostID = o.ID
+			return
+		}
+	}
+	f.TunnelHostID = ""
+}
+
 // syncHostFormLabels refreshes the picker labels after a language change.
 // The canonical AuthType/AutoApprove values are authoritative, so a label
 // selected in the previous language is replaced without losing the choice.
@@ -493,6 +598,7 @@ func (a *State) syncHostFormLabels() {
 	}
 	a.Hosts.Form.AuthLabel = authDisplay(a.Hosts.Form.AuthType)
 	a.Hosts.Form.AutoApproveLabel = autoApproveDisplay(a.Hosts.Form.AutoApprove)
+	a.refreshHostFormTunnelOptions()
 }
 
 func hostParamFields(c *connector.Connector, existing map[string]any) []HostParamField {
@@ -588,6 +694,22 @@ func (a *State) hostInputFromForm() (hoststore.HostInput, error) {
 		}
 		if v != "" {
 			params[p.Key] = v
+		}
+	}
+	if f.EditingID != "" {
+		if n := findTreeNode(a.Roots, f.EditingID); n != nil {
+			if fp, ok := n.Params["hostKeyFingerprint"]; ok && fp != nil {
+				params["hostKeyFingerprint"] = fp
+			}
+		}
+	}
+	if a.HostFormCanTunnel() {
+		if id := strings.TrimSpace(f.TunnelHostID); id != "" {
+			n := findTreeNode(a.Roots, id)
+			if n == nil || n.NodeType != "host" || !a.IsSSHProtocol(n.Protocol) {
+				return in, errors.New(i18n.T("hosts.err.tunnelInvalid"))
+			}
+			params["tunnelHostID"] = id
 		}
 	}
 	in.Params = params

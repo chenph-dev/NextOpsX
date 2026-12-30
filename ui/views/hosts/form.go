@@ -269,6 +269,19 @@ func hostFormFields(c *ui.Context, a *state.State, t *ui.Theme, f *state.HostFor
 		})
 	}
 
+	if a.HostFormCanTunnel() {
+		formRow(c, t, i18n.T("hosts.form.tunnel"), func() {
+			c.Key("host-form-tunnel")
+			sel := ui.Select(c, &f.TunnelLabel, a.HostFormTunnelLabels()).
+				Label(i18n.T("hosts.form.tunnel")).Grow(1)
+			if sel.Changed() {
+				a.SyncHostTunnel()
+			}
+		})
+		ui.Text(c, i18n.T("hosts.tunnel.hint")).
+			FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).Wrap().Padding(0, 0, 0, 100)
+	}
+
 	formRow(c, t, i18n.T("hosts.form.autoApprove"), func() {
 		c.Key("host-form-auto")
 		// See the auth picker: labels are display-only and mapped

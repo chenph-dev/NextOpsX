@@ -121,10 +121,11 @@ func (s *HostsStore) SaveHost(in HostInput) (string, error) {
 
 // UpdateHost 更新资产信息（节点编辑）。secret 为空则保留原凭据，非空则重新加密。
 func (s *HostsStore) UpdateHost(id string, in HostInput) error {
-	// 编辑未提供 params 时保留已存 params_json，避免静默清空
-	// database/filePath/hostKeyFingerprint（SSH TOFU 指纹）等已有参数。
+	// 编辑未提供 params（nil）时保留已存 params_json，避免静默清空
+	// hostKeyFingerprint（SSH TOFU 指纹）等已有参数；调用方显式传入空 map
+	// 表示清空参数（如移除 SSH 隧道）。
 	paramsJSON := paramsJSON(in)
-	if len(in.Params) == 0 {
+	if in.Params == nil {
 		var existing Host
 		if err := s.app.GORM().First(&existing, "id = ?", id).Error; err == nil {
 			paramsJSON = existing.ParamsJSON

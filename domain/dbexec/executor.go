@@ -7,17 +7,19 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
-	_ "github.com/ClickHouse/clickhouse-go/v2"
-	_ "github.com/go-sql-driver/mysql"
-	_ "github.com/lib/pq"
-	_ "github.com/microsoft/go-mssqldb"
+	"github.com/ClickHouse/clickhouse-go/v2"
+	mysql "github.com/go-sql-driver/mysql"
+	"github.com/lib/pq"
+	mssql "github.com/microsoft/go-mssqldb"
 
 	"nextopsx/domain/connector"
 )
@@ -30,6 +32,9 @@ type Host struct {
 	User     string
 	Password string
 	Database string
+	// DialContext optionally dials through an SSH tunnel while keeping Addr
+	// and Port as the real target.
+	DialContext func(ctx context.Context, network, addr string) (net.Conn, error)
 }
 
 // maxQueryRows caps how many rows a query loads into memory. The DB
@@ -116,7 +121,12 @@ func (e *Executor) open(ctx context.Context) (*sql.DB, error) {
 			dsn = abs
 		}
 	}
-	db, err := sql.Open(drv, dsn)
+	var db *sql.DB
+	if e.host.DialContext != nil && drv != "sqlite" {
+		db, err = e.openTunneled(drv, dsn)
+	} else {
+		db, err = sql.Open(drv, dsn)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("构造数据库连接失败: %w", err)
 	}
@@ -128,6 +138,77 @@ func (e *Executor) open(ctx context.Context) (*sql.DB, error) {
 		return nil, fmt.Errorf("连接数据库失败: %w", err)
 	}
 	return db, nil
+}
+
+// dialAdapter adapts the connector DialContext signature to drivers that
+// want Dial/DialTimeout methods (lib/pq) or DialContext (mssql).
+type dialAdapter struct {
+	fn func(ctx context.Context, network, addr string) (net.Conn, error)
+}
+
+func (d dialAdapter) Dial(network, addr string) (net.Conn, error) {
+	return d.fn(context.Background(), network, addr)
+}
+
+func (d dialAdapter) DialTimeout(network, addr string, timeout time.Duration) (net.Conn, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	return d.fn(ctx, network, addr)
+}
+
+func (d dialAdapter) DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
+	return d.fn(ctx, network, addr)
+}
+
+// openTunneled opens a database handle whose driver dials through DialContext
+// (SSH tunnel) while still addressing the original host.
+func (e *Executor) openTunneled(drv, dsn string) (*sql.DB, error) {
+	dial := e.host.DialContext
+	switch drv {
+	case "mysql":
+		cfg, err := mysql.ParseDSN(dsn)
+		if err != nil {
+			return nil, fmt.Errorf("解析 MySQL 连接串失败: %w", err)
+		}
+		cfg.DialFunc = dial
+		c, err := mysql.NewConnector(cfg)
+		if err != nil {
+			return nil, err
+		}
+		return sql.OpenDB(c), nil
+	case "postgres":
+		c, err := pq.NewConnector(dsn)
+		if err != nil {
+			return nil, fmt.Errorf("解析 PostgreSQL 连接串失败: %w", err)
+		}
+		c.Dialer(dialAdapter{fn: dial})
+		return sql.OpenDB(c), nil
+	case "sqlserver":
+		c, err := mssql.NewConnector(dsn)
+		if err != nil {
+			return nil, fmt.Errorf("解析 SQL Server 连接串失败: %w", err)
+		}
+		c.Dialer = dialAdapter{fn: dial}
+		return sql.OpenDB(c), nil
+	case "clickhouse":
+		port := e.host.Port
+		if port == 0 {
+			port = 9000
+		}
+		return clickhouse.OpenDB(&clickhouse.Options{
+			Addr: []string{net.JoinHostPort(e.host.Addr, strconv.Itoa(port))},
+			Auth: clickhouse.Auth{
+				Database: e.host.Database,
+				Username: e.host.User,
+				Password: e.host.Password,
+			},
+			DialContext: func(ctx context.Context, addr string) (net.Conn, error) {
+				return dial(ctx, "tcp", addr)
+			},
+		}), nil
+	default:
+		return nil, fmt.Errorf("驱动 %q 不支持自定义拨号", drv)
+	}
 }
 
 // Ping 测试连接（保存前连接测试）。

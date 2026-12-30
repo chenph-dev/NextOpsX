@@ -43,13 +43,20 @@ func ExecutorForHost(protocol string, addr string, port int, user, authType, sec
 type Resolver struct {
 	hosts *hoststore.HostsStore
 
-	mu    sync.Mutex
-	conns map[string]connector.Capability
+	mu       sync.Mutex
+	conns    map[string]connector.Capability
+	tunnels  map[string]*tunnel // keyed by SSH jump-host asset ID
+	dialJump tunnelDialFunc
 }
 
 // NewResolver 构造 Resolver。hosts 可为 nil（此时 ExecFor/HostFor 返回失败）。
 func NewResolver(hosts *hoststore.HostsStore) *Resolver {
-	return &Resolver{hosts: hosts, conns: map[string]connector.Capability{}}
+	return &Resolver{
+		hosts:    hosts,
+		conns:    map[string]connector.Capability{},
+		tunnels:  map[string]*tunnel{},
+		dialJump: defaultTunnelDial,
+	}
 }
 
 // ExecFor 按 hostID 构造协议对应的执行器（AI 会话、命令执行、命令补全共用）。
@@ -155,9 +162,14 @@ func (r *Resolver) DbFor(hostID string) *dbexec.Executor {
 	default:
 		return nil
 	}
+	var dial dialContextFunc
+	if jumpID := paramsTunnelHostID(meta); jumpID != "" {
+		dial = r.tunnelDialClosure(jumpID)
+	}
 	return dbexec.NewExecutor(dbexec.Host{
 		Driver: meta.Protocol, Addr: meta.Addr, Port: meta.Port,
 		User: meta.User, Password: secret, Database: paramsDatabase(meta.Params),
+		DialContext: dial,
 	})
 }
 
@@ -191,9 +203,13 @@ func (r *Resolver) ConnFor(hostID string) connector.Capability {
 	if d := connector.Get(meta.Protocol); d == nil || !d.IsDB() {
 		return nil
 	}
+	var dial dialContextFunc
+	if jumpID := paramsTunnelHostID(meta); jumpID != "" {
+		dial = r.tunnelDialClosure(jumpID)
+	}
 	cap, err := connector.New(meta.Protocol, connector.Config{
 		Addr: meta.Addr, Port: meta.Port, User: meta.User,
-		Password: secret, Params: meta.Params,
+		Password: secret, Params: meta.Params, DialContext: dial,
 	})
 	if err != nil {
 		log.Printf("resolver: connfor host %s: %v", hostID, err)
@@ -224,8 +240,13 @@ func (r *Resolver) Invalidate(hostID string) {
 	r.mu.Lock()
 	cap := r.conns[hostID]
 	delete(r.conns, hostID)
+	tunnel := r.tunnels[hostID]
+	delete(r.tunnels, hostID)
 	r.mu.Unlock()
 	scheduleClose(cap)
+	if tunnel != nil {
+		tunnel.close()
+	}
 }
 
 // InvalidateAll drops every cached capability (asset tree changes).
@@ -236,9 +257,14 @@ func (r *Resolver) InvalidateAll() {
 	r.mu.Lock()
 	caps := r.conns
 	r.conns = map[string]connector.Capability{}
+	tunnels := r.tunnels
+	r.tunnels = map[string]*tunnel{}
 	r.mu.Unlock()
 	for _, cap := range caps {
 		scheduleClose(cap)
+	}
+	for _, t := range tunnels {
+		t.close()
 	}
 }
 
@@ -250,9 +276,14 @@ func (r *Resolver) Close() {
 	r.mu.Lock()
 	caps := r.conns
 	r.conns = map[string]connector.Capability{}
+	tunnels := r.tunnels
+	r.tunnels = map[string]*tunnel{}
 	r.mu.Unlock()
 	for _, cap := range caps {
 		closeCapability(cap)
+	}
+	for _, t := range tunnels {
+		t.close()
 	}
 }
 

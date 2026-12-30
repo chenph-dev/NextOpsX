@@ -4,6 +4,7 @@ package hosts
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"nextopsx/domain/connector"
@@ -94,10 +95,20 @@ func (s *Service) TestConnection(in hoststore.HostInput) (bool, error) {
 		if params == nil {
 			params = map[string]any{}
 		}
-		cap, err := connector.New(protocol, connector.Config{
+		cfg := connector.Config{
 			Addr: in.Addr, Port: in.Port, User: in.User,
 			Password: in.Secret, Params: params,
-		})
+		}
+		if !strings.EqualFold(protocol, "sqlite") {
+			if id, _ := params["tunnelHostID"].(string); strings.TrimSpace(id) != "" {
+				dial, err := s.resolver.TunnelDialer(strings.TrimSpace(id))
+				if err != nil {
+					return false, err
+				}
+				cfg.DialContext = dial
+			}
+		}
+		cap, err := connector.New(protocol, cfg)
 		if err != nil {
 			return false, err
 		}

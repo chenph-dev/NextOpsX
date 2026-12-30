@@ -64,7 +64,8 @@ func registerDBDriver(protocol, name, driver string) {
 			ex := NewExecutor(Host{
 				Driver: driver, Addr: cfg.Addr, Port: cfg.Port,
 				User: cfg.User, Password: cfg.Password,
-				Database: paramString(cfg, "database"),
+				Database:    paramString(cfg, "database"),
+				DialContext: cfg.DialContext,
 			})
 			return &connectorQueryRunner{e: ex}, nil
 		},

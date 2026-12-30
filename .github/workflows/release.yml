@@ -90,8 +90,7 @@ jobs:
             --default-branch=stable \
             build-dir flatpak/dev.nextopsx.app.yml
           bundle="NextOpsX-${version}-linux-${{ matrix.arch }}.flatpak"
-          flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
-            repo "$bundle" dev.nextopsx.app stable
+          flatpak build-bundle repo "$bundle" dev.nextopsx.app stable
           echo "bundle=$bundle" >> "$GITHUB_OUTPUT"
       - name: Upload bundle to release
         env:
@@ -120,7 +119,7 @@ jobs:
       - name: Install Flatpak and OSTree tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y flatpak ostree
+          sudo apt-get install -y flatpak ostree python3-gi gir1.2-flatpak-1.0
       - uses: actions/download-artifact@v4
         with:
           pattern: flatpak-*
@@ -129,7 +128,7 @@ jobs:
       - name: Generate release manifest
         run: |
           version=$(python3 -c "import json; print(json.load(open('mygo.json'))['version'])")
-          python3 flatpak/make-release-manifest.py \
+          /usr/bin/python3 flatpak/make-release-manifest.py \
             --app-id dev.nextopsx.app \
             --version "$version" \
             --revision "$(git rev-parse HEAD)" \

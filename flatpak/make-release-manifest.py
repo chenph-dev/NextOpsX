@@ -17,6 +17,11 @@ import sys
 import tempfile
 from pathlib import Path
 
+import gi
+
+gi.require_version("Flatpak", "1.0")
+from gi.repository import Flatpak, Gio
+
 APP_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*){2,}$")
 VERSION_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 REVISION_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -62,14 +67,16 @@ def inspect_bundle(path, app_id):
         ).stdout
         if not metadata:
             raise SystemExit(f"{path}: bundle has no application metadata")
-        size_match = re.fullmatch(
-            r"uint64\s+(\d+)",
-            run(["ostree", "show", "--repo", repo,
-                 "--print-metadata-key=xa.installed-size", ref]).stdout.strip(),
-        )
-        if not size_match:
-            raise SystemExit(f"{path}: bundle has no installed size metadata")
-        installed_size = int(size_match.group(1))
+        # NextKDE checks the final bundle, not the OSTree xa.installed-size value.
+        bundle = Flatpak.BundleRef.new(Gio.File.new_for_path(str(Path(path).resolve())))
+        if bundle.get_origin() or bundle.get_runtime_repo_url():
+            raise SystemExit(f"{path}: standalone bundles cannot embed origin or runtime-repo URLs")
+        if bundle.format_ref() != ref or bundle.get_commit() != commit:
+            raise SystemExit(f"{path}: bundle identity differs from imported commit")
+        bundle_metadata = bundle.get_metadata()
+        if not bundle_metadata or bundle_metadata.get_data() != metadata:
+            raise SystemExit(f"{path}: bundle metadata differs from imported metadata")
+        installed_size = bundle.get_installed_size()
         runtime_match = re.search(
             r"(?m)^runtime=(\S+)\s*$", metadata.decode("utf-8", errors="replace")
         )

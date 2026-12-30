@@ -34,6 +34,11 @@ func (h *sessionHandler) SendMessage(sid, text string) error {
 	return h.sessionManager.SendMessage(sid, text)
 }
 
+// SendMessageWithContext 发送消息并携带 UI 线程快照的上下文。
+func (h *sessionHandler) SendMessageWithContext(sid, text string, tc session.TurnContext) error {
+	return h.sessionManager.SendMessageWithContext(sid, text, tc)
+}
+
 func (h *sessionHandler) ApproveCommand(sid, command string) error {
 	return h.sessionManager.ApproveCommand(sid, command)
 }

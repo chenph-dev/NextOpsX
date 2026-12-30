@@ -53,6 +53,12 @@ func (s *Service) SendAIMessage(sessionID, text string) error {
 	return s.sessions.SendMessage(sessionID, text)
 }
 
+// SendAIMessageWithContext starts one agent turn carrying context
+// snapshotted from the UI (terminal output and current panel state).
+func (s *Service) SendAIMessageWithContext(sessionID, text string, tc session.TurnContext) error {
+	return s.sessions.SendMessageWithContext(sessionID, text, tc)
+}
+
 // ApproveAICommand approves the pending command, possibly edited by the user.
 func (s *Service) ApproveAICommand(sessionID, command string) error {
 	return s.sessions.ApproveCommand(sessionID, command)

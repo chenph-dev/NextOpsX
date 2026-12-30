@@ -14,6 +14,12 @@ import (
 // buildInput 组装模型输入：系统提示（模板） + 记忆注入 + DB 历史。
 // 会话历史超上限时截取最近 N 条并提示模型早期已省略（控制上下文防爆炸）。
 func (m *SessionManager) buildInput(s *agentSession, userText string) ([]*schema.Message, error) {
+	return m.buildInputWithContext(s, userText, TurnContext{})
+}
+
+// buildInputWithContext is buildInput with per-turn context snapshotted from
+// the UI.
+func (m *SessionManager) buildInputWithContext(s *agentSession, userText string, tc TurnContext) ([]*schema.Message, error) {
 	hist, err := m.convs.LoadMessages(s.id)
 	if err != nil {
 		return nil, fmt.Errorf("加载历史失败: %w", err)
@@ -47,8 +53,8 @@ func (m *SessionManager) buildInput(s *agentSession, userText string) ([]*schema
 		return nil, err
 	}
 
-	// 模板参数：资产名 + 记忆 + 终端上下文 + 技能目录 + 协议提示词片段（失败不阻断主流程）
-	params := map[string]any{"HostName": "", "Memory": "", "TerminalContext": "", "SkillsCatalog": "", "Prompt": ""}
+	// 模板参数：资产名 + 记忆 + 终端/面板上下文 + 技能目录 + 协议提示词片段（失败不阻断主流程）
+	params := map[string]any{"HostName": "", "Memory": "", "TerminalContext": "", "PanelContext": "", "SkillsCatalog": "", "Prompt": ""}
 	if m.hostNameFor != nil {
 		if name, err := m.hostNameFor(s.hostID); err == nil {
 			params["HostName"] = name
@@ -63,10 +69,15 @@ func (m *SessionManager) buildInput(s *agentSession, userText string) ([]*schema
 		}
 		params["Memory"] = strings.TrimSuffix(note.String(), "\n")
 	}
-	if m.terminalContextFor != nil {
-		if ctx := m.terminalContextFor(s.hostID); ctx != "" {
-			params["TerminalContext"] = ctx
-		}
+	terminalCtx := tc.Terminal
+	if terminalCtx == "" && m.terminalContextFor != nil {
+		terminalCtx = m.terminalContextFor(s.hostID)
+	}
+	if terminalCtx != "" {
+		params["TerminalContext"] = terminalCtx
+	}
+	if tc.Panel != "" {
+		params["PanelContext"] = tc.Panel
 	}
 	if m.skillCatalogFor != nil {
 		if c := m.skillCatalogFor(); c != "" {

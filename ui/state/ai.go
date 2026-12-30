@@ -631,9 +631,15 @@ func (a *State) SendAIMessage() {
 		a.AI.State = session.StateIdle
 		return
 	}
+	// Snapshot the asset's terminal and panel context on the UI thread;
+	// the background turn must not read UI-owned state concurrently.
+	turnCtx := session.TurnContext{
+		Terminal: a.aiTerminalContext(a.AI.HostID),
+		Panel:    a.aiPanelContext(a.AI.HostID),
+	}
 	b := a.Backend
 	go func() {
-		if err := b.AI.SendAIMessage(sid, text); err != nil {
+		if err := b.AI.SendAIMessageWithContext(sid, text, turnCtx); err != nil {
 			a.Post(func() {
 				if sid != a.AI.SessionID {
 					return

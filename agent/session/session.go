@@ -113,6 +113,14 @@ type agentSession struct {
 	planGrant *agenttools.PlanGrant
 }
 
+// TurnContext carries per-turn asset context snapshotted from the UI, so
+// the background turn does not read UI-owned state concurrently. Empty
+// fields fall back to the installed resolvers (terminal) or omit the section.
+type TurnContext struct {
+	Terminal string
+	Panel    string
+}
+
 // SessionManager 管理所有 Agent 会话。
 type SessionManager struct {
 	app         *store.DB

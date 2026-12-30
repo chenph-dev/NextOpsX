@@ -159,3 +159,26 @@ func TestPromptForProtocol_CaseInsensitive(t *testing.T) {
 		t.Errorf("未注册协议应回退 ssh 片段，得到 %q", got)
 	}
 }
+
+func TestBuildSystemMessages_PanelContextInjected(t *testing.T) {
+	msgs, err := BuildSystemMessages(context.Background(), map[string]any{
+		"HostName": "db-01", "PanelContext": "SQL: SELECT 1\n1 | one",
+	})
+	if err != nil {
+		t.Fatalf("BuildSystemMessages: %v", err)
+	}
+	content := msgs[0].Content
+	for _, want := range []string{"当前面板上下文", "SQL: SELECT 1", "1 | one"} {
+		if !strings.Contains(content, want) {
+			t.Errorf("system prompt missing %q: %q", want, content)
+		}
+	}
+	// Callers that do not pass PanelContext must still render.
+	msgs, err = BuildSystemMessages(context.Background(), map[string]any{"HostName": "web"})
+	if err != nil {
+		t.Fatalf("BuildSystemMessages without PanelContext: %v", err)
+	}
+	if strings.Contains(msgs[0].Content, "当前面板上下文") {
+		t.Errorf("empty PanelContext should omit the section: %q", msgs[0].Content)
+	}
+}

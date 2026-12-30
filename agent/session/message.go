@@ -11,6 +11,12 @@ import (
 
 // SendMessage 发送用户消息并异步启动 Agent 轮次。
 func (m *SessionManager) SendMessage(sid, text string) error {
+	return m.SendMessageWithContext(sid, text, TurnContext{})
+}
+
+// SendMessageWithContext starts a turn with context snapshotted on the UI
+// thread, so the background turn does not read UI-owned state.
+func (m *SessionManager) SendMessageWithContext(sid, text string, tc TurnContext) error {
 	s, err := m.sessionFor(sid)
 	if err != nil {
 		return err
@@ -71,7 +77,7 @@ func (m *SessionManager) SendMessage(sid, text string) error {
 		return fmt.Errorf("保存消息失败: %w", err)
 	}
 
-	input, err := m.buildInput(s, text)
+	input, err := m.buildInputWithContext(s, text, tc)
 	if err != nil {
 		s.mu.Lock()
 		s.state = stIdle

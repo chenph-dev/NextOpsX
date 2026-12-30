@@ -532,3 +532,40 @@ func TestSessionManager_DbAssetAssemblesSQLTool(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildInput_TurnContextInjected(t *testing.T) {
+	f := newSessionFixture(t, []*schema.Message{schema.AssistantMessage("hi", nil)})
+	f.mgr.SetTerminalContextResolver(func(hostID string) string {
+		return "RESOLVER_TERMINAL"
+	})
+	sid, _ := f.mgr.EnsureSession(f.hostID)
+	s, err := f.mgr.sessionFor(sid)
+	if err != nil {
+		t.Fatalf("sessionFor: %v", err)
+	}
+	input, err := f.mgr.buildInputWithContext(s, "继续", TurnContext{
+		Terminal: "TURN_TERMINAL",
+		Panel:    "PANEL_SQL_RESULT",
+	})
+	if err != nil {
+		t.Fatalf("buildInputWithContext: %v", err)
+	}
+	foundTerminal, foundPanel := false, false
+	for _, msg := range input {
+		if msg.Role != schema.System {
+			continue
+		}
+		if strings.Contains(msg.Content, "TURN_TERMINAL") && !strings.Contains(msg.Content, "RESOLVER_TERMINAL") {
+			foundTerminal = true
+		}
+		if strings.Contains(msg.Content, "PANEL_SQL_RESULT") && strings.Contains(msg.Content, "当前面板上下文") {
+			foundPanel = true
+		}
+	}
+	if !foundTerminal {
+		t.Error("system 消息应使用本轮快照的终端上下文")
+	}
+	if !foundPanel {
+		t.Error("system 消息应包含面板上下文")
+	}
+}

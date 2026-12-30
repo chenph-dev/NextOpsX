@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"nextopsx/i18n"
+	"nextopsx/ui/components"
 	"nextopsx/ui/state"
 	"nextopsx/ui/theme"
 )
@@ -16,21 +17,20 @@ func Panel(c *ui.Context, a *state.State, t *ui.Theme) {
 		if a.WinRM.Status == state.WinRMStatusFailed {
 			ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, i18n.T("winrm.status.failed")).
-					FontSize(theme.FontSize(12)).TextColor(t.Danger)
+					FontSize(theme.TextBodySmall()).TextColor(t.Danger)
 				if a.WinRM.Info != "" {
-					ui.Text(c, a.WinRM.Info).FontSize(theme.FontSize(12)).
+					ui.Text(c, a.WinRM.Info).FontSize(theme.TextBodySmall()).
 						TextColor(t.Danger).SingleLine()
 				}
-				ui.Button(c, i18n.T("winrm.retry")).FontSize(theme.FontSize(11)).
-					OnClick(a.WinRMProbe)
+				components.Button(c, t, i18n.T("winrm.retry"), a.WinRMProbe,
+					components.WithSmall())
 			})
 			ui.Divider(c)
 		}
 		ui.Scroll(c).TrackScroll(&a.WinRM.Scroll).Grow(1).Children(func() {
 			ui.Column(c).Padding(8, 12).Gap(2).Children(func() {
 				if len(a.WinRM.Lines) == 0 {
-					ui.Text(c, i18n.T("winrm.empty")).FontSize(theme.FontSize(12)).
-						TextColor(t.TextMuted)
+					components.MutedText(c, t, i18n.T("winrm.empty"))
 					return
 				}
 				for _, line := range a.WinRM.Lines {
@@ -46,17 +46,17 @@ func Panel(c *ui.Context, a *state.State, t *ui.Theme) {
 						color = t.TextMuted
 					}
 					ui.Text(c, prefix+line.Text).Font("monospace").
-						FontSize(theme.FontSize(12)).TextColor(color).Wrap()
+						FontSize(theme.TextBodySmall()).TextColor(color).Wrap()
 				}
 			})
 		})
 		ui.Divider(c)
 		ui.Row(c).Padding(6, 8).Gap(6).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "PS>").Font("monospace").FontSize(theme.FontSize(12)).
+			ui.Text(c, "PS>").Font("monospace").FontSize(theme.TextBodySmall()).
 				TextColor(t.Accent)
 			c.Key("winrm-command")
 			ui.TextInput(c, &a.WinRM.Input).Grow(1).Font("monospace").
-				FontSize(theme.FontSize(12)).
+				FontSize(theme.TextBodySmall()).
 				Placeholder(i18n.T("winrm.placeholder")).
 				AutoFocus().
 				OnSubmit(a.WinRMRunCommand)
@@ -64,11 +64,11 @@ func Panel(c *ui.Context, a *state.State, t *ui.Theme) {
 			case a.WinRM.Status == state.WinRMStatusConnecting:
 				ui.Spinner(c)
 				ui.Text(c, i18n.T("winrm.status.connecting")).
-					FontSize(theme.FontSize(11)).TextColor(t.TextMuted)
+					FontSize(theme.TextSmall()).TextColor(t.TextMuted)
 			case a.WinRM.Running:
 				ui.Spinner(c)
 				ui.Text(c, i18n.T("winrm.running")).
-					FontSize(theme.FontSize(11)).TextColor(t.TextMuted)
+					FontSize(theme.TextSmall()).TextColor(t.TextMuted)
 			}
 		})
 	})

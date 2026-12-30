@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"nextopsx/i18n"
+	"nextopsx/ui/components"
 	"nextopsx/ui/primitives/markdown"
 	"nextopsx/ui/state"
 	"nextopsx/ui/theme"
@@ -19,34 +20,28 @@ func aboutSettings(c *ui.Context, a *state.State, t *ui.Theme) {
 				settingsSectionTitle(c, t, i18n.T("settings.about.title"))
 				settingsCard(c, t, func() {
 					settingsRow(c, i18n.T("settings.about.version"), func() {
-						ui.Text(c, about.Version).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
+						ui.Text(c, about.Version).FontSize(theme.TextBody()).TextColor(t.TextMuted)
 					})
 					ui.Divider(c)
 					settingsRow(c, i18n.T("settings.about.updates"), func() {
 						ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 							if !about.Enabled {
 								ui.Text(c, i18n.T("settings.about.disabled")).
-									FontSize(theme.FontSize(12)).TextColor(t.Warning)
+									FontSize(theme.TextBodySmall()).TextColor(t.Warning)
 							} else {
 								aboutStatusText(c, about, t)
 							}
 							if about.Enabled && !about.Installed {
-								check := ui.Button(c, i18n.T("settings.about.check"))
-								if about.Checking || about.Installing {
-									check = check.Disabled(true)
-								}
-								check.OnClick(a.CheckForUpdates)
+								components.Button(c, t, i18n.T("settings.about.check"),
+									a.CheckForUpdates, components.WithDisabled(about.Checking || about.Installing))
 							}
 							if about.Available {
-								install := ui.PrimaryButton(c, i18n.T("settings.about.install"))
-								if about.Installing {
-									install = install.Disabled(true)
-								}
-								install.OnClick(a.InstallUpdate)
+								components.PrimaryButton(c, t, i18n.T("settings.about.install"),
+									a.InstallUpdate, components.WithDisabled(about.Installing))
 							}
 							if about.Installed {
-								ui.PrimaryButton(c, i18n.T("settings.about.relaunch")).
-									OnClick(a.RelaunchApp)
+								components.PrimaryButton(c, t, i18n.T("settings.about.relaunch"),
+									a.RelaunchApp)
 							}
 						})
 					})
@@ -54,19 +49,19 @@ func aboutSettings(c *ui.Context, a *state.State, t *ui.Theme) {
 
 				if !about.Enabled {
 					ui.Text(c, i18n.T("settings.about.disabledHint")).
-						FontSize(theme.FontSize(12)).TextColor(t.TextMuted).Wrap()
+						FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).Wrap()
 				}
 				if about.Err != "" {
-					ui.Text(c, about.Err).FontSize(theme.FontSize(12)).TextColor(t.Danger).Wrap()
+					components.ErrorText(c, about.Err, t)
 				}
 				if about.Installing {
 					ui.Column(c).Gap(6).Children(func() {
 						ui.Text(c, i18n.T("settings.about.installing")).
-							FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+							FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 						if pct := a.UpdatePercent(); pct >= 0 {
 							ui.Progress(c, float64(pct)/100)
 							ui.Text(c, i18n.Tf("settings.about.progress", pct)).
-								FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+								FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 						}
 					})
 				}
@@ -90,15 +85,15 @@ func aboutStatusText(c *ui.Context, about state.AboutState, t *ui.Theme) {
 	case about.Checking:
 		ui.Spinner(c)
 		ui.Text(c, i18n.T("settings.about.checking")).
-			FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+			FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 	case about.Available:
 		ui.Text(c, i18n.Tf("settings.about.available", about.Latest)).
-			FontSize(theme.FontSize(12)).TextColor(t.Accent)
+			FontSize(theme.TextBodySmall()).TextColor(t.Accent)
 	case about.Installed:
 		ui.Text(c, i18n.T("settings.about.installed")).
-			FontSize(theme.FontSize(12)).TextColor(t.Success)
+			FontSize(theme.TextBodySmall()).TextColor(t.Success)
 	case about.Checked && about.Err == "":
 		ui.Text(c, i18n.T("settings.about.upToDate")).
-			FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+			FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 	}
 }

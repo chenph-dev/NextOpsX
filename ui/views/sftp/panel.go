@@ -10,6 +10,7 @@ import (
 	sftppkg "nextopsx/domain/sftp"
 	"nextopsx/i18n"
 	"nextopsx/ui/assets"
+	"nextopsx/ui/components"
 	"nextopsx/ui/state"
 	"nextopsx/ui/theme"
 )
@@ -30,8 +31,8 @@ func Panel(c *ui.Context, a *state.State) {
 func sftpToolbar(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Column(c).Shrink(0).Children(func() {
 		ui.Row(c).Padding(6, 8, 4, 8).Gap(6).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "SFTP").FontSize(theme.FontSize(12)).Bold()
-			ui.Text(c, a.SFTP.Path).Font("monospace").FontSize(theme.FontSize(11)).
+			ui.Text(c, "SFTP").FontSize(theme.TextBodySmall()).Bold()
+			ui.Text(c, a.SFTP.Path).Font("monospace").FontSize(theme.TextSmall()).
 				TextColor(t.TextMuted).Grow(1).MinWidth(0).SingleLine()
 			sftpIconButton(c, t, "close", i18n.T("sftp.drawer.close"), false,
 				a.CloseSFTPDrawer)
@@ -66,40 +67,28 @@ func sftpToolbar(c *ui.Context, a *state.State, t *ui.Theme) {
 
 func sftpIconButton(c *ui.Context, t *ui.Theme, icon, label string, disabled bool,
 	onClick func()) ui.Element {
-	btn := ui.ButtonBase(c).Padding(4).Radius(5).Label(label).Tooltip(label).
-		Cursor(ui.CursorPointer).OnClick(onClick)
-	if disabled {
-		btn = btn.Disabled(true)
-	}
-	if btn.Hovered() {
-		btn = btn.Background(t.SurfaceHover)
-	}
-	btn.Children(func() {
-		if s := assets.SVG(icon); s != nil {
-			ui.Icon(c, s).Size(14, 14).TextColor(t.TextMuted)
-		}
-	})
-	return btn
+	return components.IconButtonWith(c, t, icon, label,
+		components.IconButtonOptions{Style: components.IconButtonCompact, Disabled: disabled}, onClick)
 }
 
 func sftpFileList(c *ui.Context, a *state.State, t *ui.Theme) {
 	if a.SFTP.Loading {
 		ui.Row(c).Grow(1).Padding(24).Center().Children(func() {
 			ui.Spinner(c)
-			ui.Text(c, i18n.T("sftp.list.loading")).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+			ui.Text(c, i18n.T("sftp.list.loading")).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 		})
 		return
 	}
 	if a.SFTP.LoadErr != "" {
 		ui.Column(c).Grow(1).Padding(16).Gap(8).Children(func() {
-			ui.Text(c, a.SFTP.LoadErr).FontSize(theme.FontSize(13)).TextColor(t.Danger).Wrap()
-			ui.Button(c, i18n.T("sftp.list.retry")).OnClick(a.SFTPRefresh)
+			components.ErrorText(c, a.SFTP.LoadErr, t)
+			components.Button(c, t, i18n.T("sftp.list.retry"), a.SFTPRefresh)
 		})
 		return
 	}
 	if len(a.SFTP.Entries) == 0 {
 		ui.Row(c).Grow(1).Padding(24).Center().Children(func() {
-			ui.Text(c, i18n.T("sftp.list.empty")).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
+			ui.Text(c, i18n.T("sftp.list.empty")).FontSize(theme.TextBody()).TextColor(t.TextMuted)
 		})
 		return
 	}
@@ -123,17 +112,17 @@ func sftpFileList(c *ui.Context, a *state.State, t *ui.Theme) {
 		case 0:
 			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 				sftpEntryIcon(c, e, t)
-				ui.Text(c, e.Name).FontSize(theme.FontSize(12)).SingleLine()
+				ui.Text(c, e.Name).FontSize(theme.TextBodySmall()).SingleLine()
 			})
 		case 1:
 			size := ""
 			if !e.IsDir {
 				size = state.SFTPFormatSize(e.Size)
 			}
-			ui.Text(c, size).FontSize(theme.FontSize(11)).TextColor(color).SingleLine()
+			ui.Text(c, size).FontSize(theme.TextSmall()).TextColor(color).SingleLine()
 		case 2:
 			ui.Text(c, time.Unix(e.ModTime, 0).Format("01-02 15:04")).
-				FontSize(theme.FontSize(11)).TextColor(color).SingleLine()
+				FontSize(theme.TextSmall()).TextColor(color).SingleLine()
 		}
 	}).Grow(1).MinWidth(0)
 	if table.Submitted() {
@@ -186,10 +175,10 @@ func sftpTransferStrip(c *ui.Context, a *state.State, t *ui.Theme) {
 				if s := assets.SVG(icon); s != nil {
 					ui.Icon(c, s).Size(12, 12).TextColor(t.Accent)
 				}
-				ui.Text(c, name).FontSize(theme.FontSize(11)).
+				ui.Text(c, name).FontSize(theme.TextSmall()).
 					TextColor(t.Text).Grow(1).MinWidth(0).SingleLine()
 				ui.Text(c, fmt.Sprintf("%d%%", int(ratio*100))).
-					FontSize(theme.FontSize(10)).TextColor(t.TextMuted)
+					FontSize(theme.TextCaption()).TextColor(t.TextMuted)
 				sftpIconButton(c, t, "pause", i18n.T("sftp.action.pause"),
 					false, func() { a.SFTPPause(id) })
 				sftpIconButton(c, t, "close", i18n.T("sftp.action.cancel"),
@@ -202,28 +191,28 @@ func sftpTransferStrip(c *ui.Context, a *state.State, t *ui.Theme) {
 func sftpStatusBar(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Divider(c)
 	ui.Row(c).Padding(3, 10).Gap(12).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, a.SFTP.Path).Font("monospace").FontSize(theme.FontSize(12)).
+		ui.Text(c, a.SFTP.Path).Font("monospace").FontSize(theme.TextBodySmall()).
 			TextColor(t.TextMuted).SingleLine()
 		ui.Spacer(c)
 		if a.SFTP.Err != "" {
-			ui.Text(c, a.SFTP.Err).FontSize(theme.FontSize(12)).TextColor(t.Danger).SingleLine()
+			ui.Text(c, a.SFTP.Err).FontSize(theme.TextBodySmall()).TextColor(t.Danger).SingleLine()
 			return
 		}
 		text := a.SFTP.Notice
 		if text == "" {
 			text = i18n.T("sftp.status.ready")
 		}
-		ui.Text(c, text).FontSize(theme.FontSize(12)).TextColor(t.TextMuted).SingleLine()
+		ui.Text(c, text).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).SingleLine()
 	})
 }
 
 func sftpTasksPanel(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Column(c).Width(640).MaxHeight(470).Padding(10).Gap(8).Children(func() {
 		ui.Row(c).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, i18n.T("sftp.tasks.title")).FontSize(theme.FontSize(13)).Bold()
+			ui.Text(c, i18n.T("sftp.tasks.title")).FontSize(theme.TextBody()).Bold()
 			ui.Spacer(c)
 			ui.Text(c, i18n.Tf("sftp.tasks.runningCount", a.SFTPTaskCount(state.SFTPTasksRunning))).
-				FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+				FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 		})
 		labels := []string{
 			i18n.Tf("sftp.tabs.running", a.SFTPTaskCount(state.SFTPTasksRunning)),
@@ -235,7 +224,7 @@ func sftpTasksPanel(c *ui.Context, a *state.State, t *ui.Theme) {
 		ui.Tabs(c, &a.SFTP.TaskTab, labels...)
 		tasks := a.SFTPVisibleTasks()
 		if len(tasks) == 0 {
-			ui.Text(c, i18n.T("sftp.tasks.empty")).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+			ui.Text(c, i18n.T("sftp.tasks.empty")).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 			return
 		}
 		ui.Scroll(c).MaxHeight(340).Children(func() {
@@ -275,21 +264,21 @@ func sftpTaskRow(c *ui.Context, a *state.State, task sftppkg.TaskInfo, t *ui.The
 	ui.Column(c).Border(1, t.Border).Radius(6).Padding(6, 8).Gap(4).
 		Background(t.Surface).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, direction).FontSize(theme.FontSize(11)).TextColor(t.TextMuted)
-			ui.Text(c, name).FontSize(theme.FontSize(13)).SingleLine().Grow(1)
-			ui.Text(c, state.SFTPStatusText(task.Status)).FontSize(theme.FontSize(12)).
+			ui.Text(c, direction).FontSize(theme.TextSmall()).TextColor(t.TextMuted)
+			ui.Text(c, name).FontSize(theme.TextBody()).SingleLine().Grow(1)
+			ui.Text(c, state.SFTPStatusText(task.Status)).FontSize(theme.TextBodySmall()).
 				TextColor(statusColor)
 			sftpTaskActions(c, a, task, t)
 		})
 		ui.Progress(c, ratio)
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, state.SFTPFormatSize(task.Done)+" / "+state.SFTPFormatSize(task.Total)).
-				FontSize(theme.FontSize(11)).TextColor(t.TextMuted)
-			ui.Text(c, task.RemotePath).FontSize(theme.FontSize(11)).TextColor(t.TextMuted).
+				FontSize(theme.TextSmall()).TextColor(t.TextMuted)
+			ui.Text(c, task.RemotePath).FontSize(theme.TextSmall()).TextColor(t.TextMuted).
 				SingleLine().Grow(1)
 		})
 		if task.Error != "" {
-			ui.Text(c, task.Error).FontSize(theme.FontSize(11)).TextColor(t.Danger).Wrap()
+			ui.Text(c, task.Error).FontSize(theme.TextSmall()).TextColor(t.Danger).Wrap()
 		}
 	})
 }
@@ -297,47 +286,41 @@ func sftpTaskRow(c *ui.Context, a *state.State, task sftppkg.TaskInfo, t *ui.The
 func sftpTaskActions(c *ui.Context, a *state.State, task sftppkg.TaskInfo, t *ui.Theme) {
 	switch task.Status {
 	case string(sftppkg.TaskRunning):
-		ui.Button(c, i18n.T("sftp.task.pause")).FontSize(theme.FontSize(11)).OnClick(func() { a.SFTPPause(task.ID) })
-		ui.Button(c, i18n.T("sftp.action.cancel")).FontSize(theme.FontSize(11)).OnClick(func() { a.SFTPCancel(task.ID) })
+		ui.Button(c, i18n.T("sftp.task.pause")).FontSize(theme.TextSmall()).OnClick(func() { a.SFTPPause(task.ID) })
+		ui.Button(c, i18n.T("sftp.action.cancel")).FontSize(theme.TextSmall()).OnClick(func() { a.SFTPCancel(task.ID) })
 	case string(sftppkg.TaskPaused):
-		ui.Button(c, i18n.T("sftp.task.resume")).FontSize(theme.FontSize(11)).OnClick(func() { a.SFTPResume(task.ID) })
-		ui.Button(c, i18n.T("sftp.action.cancel")).FontSize(theme.FontSize(11)).OnClick(func() { a.SFTPCancel(task.ID) })
+		ui.Button(c, i18n.T("sftp.task.resume")).FontSize(theme.TextSmall()).OnClick(func() { a.SFTPResume(task.ID) })
+		ui.Button(c, i18n.T("sftp.action.cancel")).FontSize(theme.TextSmall()).OnClick(func() { a.SFTPCancel(task.ID) })
 	case string(sftppkg.TaskQueued):
-		ui.Button(c, i18n.T("sftp.action.cancel")).FontSize(theme.FontSize(11)).OnClick(func() { a.SFTPCancel(task.ID) })
+		ui.Button(c, i18n.T("sftp.action.cancel")).FontSize(theme.TextSmall()).OnClick(func() { a.SFTPCancel(task.ID) })
 	case string(sftppkg.TaskCancelled), string(sftppkg.TaskDone), string(sftppkg.TaskError):
-		ui.Button(c, i18n.T("sftp.task.remove")).FontSize(theme.FontSize(11)).OnClick(func() { a.SFTPRemoveTask(task.ID) })
+		ui.Button(c, i18n.T("sftp.task.remove")).FontSize(theme.TextSmall()).OnClick(func() { a.SFTPRemoveTask(task.ID) })
 	}
 }
 
 func sftpDialogs(c *ui.Context, a *state.State, t *ui.Theme) {
-	ui.Modal(c, &a.SFTP.NewFolderOpen, func() {
-		ui.Column(c).Width(420).Padding(18).Gap(10).Children(func() {
-			ui.Text(c, i18n.T("sftp.action.newFolder")).FontSize(theme.FontSize(16)).Bold()
-			ui.Text(c, i18n.Tf("sftp.dialog.location", a.SFTP.Path)).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
-			c.Key("sftp-new-folder")
-			ui.TextInput(c, &a.SFTP.NewFolderName).Label(i18n.T("sftp.dialog.folderName")).Grow(1)
-			if a.SFTP.Err != "" {
-				ui.Text(c, a.SFTP.Err).FontSize(theme.FontSize(13)).TextColor(t.Danger).Wrap()
-			}
-			ui.Row(c).Justify(ui.End).Gap(8).Children(func() {
-				ui.Button(c, i18n.T("sftp.action.cancel")).OnClick(func() { a.SFTP.NewFolderOpen = false })
-				ui.PrimaryButton(c, i18n.T("sftp.dialog.create")).OnClick(a.SFTPCreateFolder)
-			})
-		})
+	components.Modal(c, &a.SFTP.NewFolderOpen, 420, func(t *ui.Theme) {
+		components.DialogTitle(c, t, i18n.T("sftp.action.newFolder"))
+		components.MutedText(c, t, i18n.Tf("sftp.dialog.location", a.SFTP.Path))
+		c.Key("sftp-new-folder")
+		ui.TextInput(c, &a.SFTP.NewFolderName).Label(i18n.T("sftp.dialog.folderName")).Grow(1)
+		if a.SFTP.Err != "" {
+			components.ErrorText(c, a.SFTP.Err, t)
+		}
+		components.DialogActions(c, t,
+			i18n.T("sftp.action.cancel"), func() { a.SFTP.NewFolderOpen = false },
+			i18n.T("sftp.dialog.create"), a.SFTPCreateFolder, false)
 	})
-	ui.Modal(c, &a.SFTP.RenameOpen, func() {
-		ui.Column(c).Width(420).Padding(18).Gap(10).Children(func() {
-			ui.Text(c, i18n.T("sftp.action.rename")).FontSize(theme.FontSize(16)).Bold()
-			c.Key("sftp-rename")
-			ui.TextInput(c, &a.SFTP.RenameName).Label(i18n.T("sftp.dialog.newName")).Grow(1)
-			if a.SFTP.Err != "" {
-				ui.Text(c, a.SFTP.Err).FontSize(theme.FontSize(13)).TextColor(t.Danger).Wrap()
-			}
-			ui.Row(c).Justify(ui.End).Gap(8).Children(func() {
-				ui.Button(c, i18n.T("sftp.action.cancel")).OnClick(func() { a.SFTP.RenameOpen = false })
-				ui.PrimaryButton(c, i18n.T("sftp.dialog.save")).OnClick(a.SFTPRename)
-			})
-		})
+	components.Modal(c, &a.SFTP.RenameOpen, 420, func(t *ui.Theme) {
+		components.DialogTitle(c, t, i18n.T("sftp.action.rename"))
+		c.Key("sftp-rename")
+		ui.TextInput(c, &a.SFTP.RenameName).Label(i18n.T("sftp.dialog.newName")).Grow(1)
+		if a.SFTP.Err != "" {
+			components.ErrorText(c, a.SFTP.Err, t)
+		}
+		components.DialogActions(c, t,
+			i18n.T("sftp.action.cancel"), func() { a.SFTP.RenameOpen = false },
+			i18n.T("sftp.dialog.save"), a.SFTPRename, false)
 	})
 	if ui.AlertDialog(c, &a.SFTP.ConfirmDelete, i18n.T("sftp.delete.title"),
 		i18n.Tf("sftp.delete.confirm", a.SFTP.DeletePath),

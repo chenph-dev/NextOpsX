@@ -5,6 +5,7 @@ import (
 
 	"nextopsx/i18n"
 	"nextopsx/ui/assets"
+	"nextopsx/ui/components"
 	"nextopsx/ui/state"
 	"nextopsx/ui/theme"
 )
@@ -26,9 +27,9 @@ func Workbench(c *ui.Context, a *state.State) {
 				tab := a.ActiveDBTab()
 				if tab == nil {
 					ui.Column(c).Fill().Center().Gap(6).Children(func() {
-						ui.Text(c, i18n.T("db.empty.title")).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
+						ui.Text(c, i18n.T("db.empty.title")).FontSize(theme.TextBody()).TextColor(t.TextMuted)
 						ui.Text(c, i18n.T("db.empty.hint")).
-							FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+							FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 					})
 					return
 				}
@@ -66,7 +67,7 @@ func dbTabStrip(c *ui.Context, a *state.State, t *ui.Theme) {
 									ui.Icon(c, s).Size(12, 12)
 								}
 							}
-							label := ui.Text(c, tab.Title).FontSize(theme.FontSize(13)).SingleLine().
+							label := ui.Text(c, tab.Title).FontSize(theme.TextBody()).SingleLine().
 								MaxWidth(160)
 							if active {
 								label.Bold()
@@ -76,21 +77,14 @@ func dbTabStrip(c *ui.Context, a *state.State, t *ui.Theme) {
 						})
 						title.OnClick(func() { a.ActivateDBTab(i) })
 
-						close := ui.ButtonBase(c).Size(18, 18).Radius(4).
-							Tooltip(i18n.T("db.tab.close"))
-						close.Children(func() {
-							ui.Text(c, "×").FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
-						})
-						close.OnClick(func() { a.CloseDBTab(tab.Key) })
+						components.GlyphButton(c, t, "×", i18n.T("db.tab.close"),
+							components.IconButtonOptions{Style: components.IconButtonTiny},
+							func() { a.CloseDBTab(tab.Key) })
 					})
 				}
 
-				plus := ui.ButtonBase(c).Size(28, 28).Radius(6).
-					Tooltip(i18n.T("db.tab.newQuery"))
-				plus.Children(func() {
-					ui.Text(c, "+").FontSize(theme.FontSize(17)).TextColor(t.TextMuted)
-				})
-				plus.OnClick(a.NewDBQueryTab)
+				components.GlyphButton(c, t, "+", i18n.T("db.tab.newQuery"),
+					components.IconButtonOptions{}, a.NewDBQueryTab)
 			})
 		})
 	})
@@ -103,13 +97,7 @@ func dbNoticeBar(c *ui.Context, a *state.State, t *ui.Theme) {
 	if a.DB.Err != "" {
 		text, color = a.DB.Err, t.Danger
 	}
-	if text == "" {
-		return
-	}
-	ui.Divider(c)
-	ui.Row(c).Padding(3, 10).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, text).FontSize(theme.FontSize(12)).TextColor(color).SingleLine()
-	})
+	components.NoticeBar(c, t, text, color)
 }
 
 func dbResultMeta(c *ui.Context, tab *state.DBTab, t *ui.Theme) {
@@ -119,14 +107,14 @@ func dbResultMeta(c *ui.Context, tab *state.DBTab, t *ui.Theme) {
 		}
 		if len(tab.Result.Columns) > 0 {
 			ui.Text(c, i18n.Tf("db.result.rows", len(tab.Result.Rows), tab.DurationMS)).
-				FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+				FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 			if tab.Result.Truncated {
-				ui.Text(c, i18n.T("db.result.truncated")).FontSize(theme.FontSize(12)).TextColor(t.Warning)
+				ui.Text(c, i18n.T("db.result.truncated")).FontSize(theme.TextBodySmall()).TextColor(t.Warning)
 			}
 			return
 		}
 		ui.Text(c, i18n.Tf("db.result.affected", tab.Result.RowsAffected, tab.DurationMS)).
-			FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+			FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 	})
 }
 

@@ -88,7 +88,7 @@ func aiUserBubble(c *ui.Context, text string, t *ui.Theme) {
 		ui.Row(c).Justify(ui.End).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).MaxWidth(560).AlignItems(ui.Stretch).Padding(8, 10).Radius(8).
 				Background(t.Accent).Children(func() {
-				ui.Text(c, text).TextColor(t.AccentText).FontSize(theme.FontSize(13)).Wrap()
+				ui.Text(c, text).TextColor(t.AccentText).FontSize(theme.TextBody()).Wrap()
 			})
 		})
 		ui.Row(c).Justify(ui.End).Children(func() {

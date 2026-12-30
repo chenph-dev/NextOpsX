@@ -13,16 +13,13 @@ import (
 func policySettings(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Column(c).Fill().MinWidth(0).Children(func() {
 		ui.Row(c).Padding(8, 14).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, i18n.T("settings.policy.title")).FontSize(theme.FontSize(13)).Bold()
+			ui.Text(c, i18n.T("settings.policy.title")).FontSize(theme.TextBody()).Bold()
 			ui.Spacer(c)
-			ui.Button(c, i18n.T("settings.policy.reload")).OnClick(a.LoadApprovalPolicy)
+			components.Button(c, t, i18n.T("settings.policy.reload"), a.LoadApprovalPolicy)
 		})
 		ui.Divider(c)
 		if a.Policy.Loading {
-			ui.Row(c).Grow(1).Center().Children(func() {
-				ui.Spinner(c)
-				ui.Text(c, i18n.T("settings.policy.loading")).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
-			})
+			components.LoadingBlock(c, t, i18n.T("settings.policy.loading")).Grow(1)
 			return
 		}
 		if !a.Policy.Loaded {
@@ -32,7 +29,7 @@ func policySettings(c *ui.Context, a *state.State, t *ui.Theme) {
 					msg = i18n.T("settings.policy.notLoaded")
 				}
 				components.ErrorText(c, msg, t)
-				ui.Button(c, i18n.T("settings.policy.retry")).OnClick(a.LoadApprovalPolicy)
+				components.Button(c, t, i18n.T("settings.policy.retry"), a.LoadApprovalPolicy)
 			})
 			return
 		}
@@ -47,32 +44,30 @@ func policySettings(c *ui.Context, a *state.State, t *ui.Theme) {
 							})
 						})
 						ui.Text(c, i18n.T("settings.policy.autoHint")).
-							FontSize(theme.FontSize(12)).TextColor(t.TextMuted).Wrap()
+							FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).Wrap()
 
 						settingsSectionTitle(c, t, i18n.T("settings.policy.whitelist"))
 						settingsCard(c, t, func() {
 							ui.Column(c).Padding(12, 16).Gap(8).Children(func() {
 								c.Key("policy-whitelist")
 								ui.TextArea(c, &a.Policy.ReadOnly).Height(220).
-									Font("monospace").FontSize(theme.FontSize(12))
+									Font("monospace").FontSize(theme.TextBodySmall())
 								ui.Text(c, i18n.T("settings.policy.whitelistHint")).
-									FontSize(theme.FontSize(12)).TextColor(t.TextMuted).Wrap()
+									FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).Wrap()
 							})
 						})
 
 						if a.Policy.Err != "" {
-							ui.Text(c, a.Policy.Err).FontSize(theme.FontSize(13)).TextColor(t.Danger).Wrap()
+							components.ErrorText(c, a.Policy.Err, t)
 						} else if a.Policy.Notice != "" {
-							ui.Text(c, a.Policy.Notice).FontSize(theme.FontSize(13)).TextColor(t.Success).Wrap()
+							ui.Text(c, a.Policy.Notice).FontSize(theme.TextBody()).TextColor(t.Success).Wrap()
 						}
 						ui.Row(c).Justify(ui.End).Gap(6).AlignItems(ui.Center).Children(func() {
-							ui.Button(c, i18n.T("settings.policy.clear")).OnClick(func() {
+							components.Button(c, t, i18n.T("settings.policy.clear"), func() {
 								a.Policy.ReadOnly = ""
 							})
-							save := ui.PrimaryButton(c, i18n.T("settings.policy.save")).OnClick(a.SaveApprovalPolicy)
-							if a.Policy.Saving {
-								save = save.Disabled(true)
-							}
+							components.PrimaryButton(c, t, i18n.T("settings.policy.save"),
+								a.SaveApprovalPolicy, components.WithDisabled(a.Policy.Saving))
 						})
 					})
 			})

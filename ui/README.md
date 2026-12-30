@@ -45,4 +45,9 @@ views/* → state
 - `views/**` 只能导入 `ui/theme`、`ui/components`、`ui/primitives/*`、`ui/state`、`ui/assets`、`i18n`。
 - `views/**` 对 `store/*`、`domain/*`、`agent/*` 只允许使用纯数据类型和常量，不调用其行为函数（读写、连接、启动等）。
 - 渲染层不直接发起 I/O；阻塞工作由 `state` 调用 `service/*` 并在完成后回投。
-- 视图通过 `theme.FontSize` 取字号，通过 `ui.Theme` 或 `theme.Terminal*` 取颜色，不硬编码样式值。
+- 视图通过 `theme.TextCaption/TextSmall/TextBodySmall/TextBody/TextLabel/...` 取语义字号，
+  通过 `theme.ControlHeightValue()/Radius*/Overlay/Shadow*` 取共享尺寸与浮层样式，
+  通过 `ui.Theme` 或 `theme.Terminal*` 取颜色，不硬编码样式值。
+- 按钮、图标按钮、表单行、卡片、设置行、对话框、空状态、提示条等通用控件必须使用
+  `ui/components`，不要在各 `views/*` 中重复实现；需要新的通用控件时先落到
+  `ui/components/` 并补测试。

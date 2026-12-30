@@ -7,6 +7,7 @@ import (
 
 	"nextopsx/i18n"
 	configstore "nextopsx/store/config"
+	"nextopsx/ui/components"
 	"nextopsx/ui/state"
 	"nextopsx/ui/theme"
 )
@@ -56,19 +57,19 @@ func generalSettings(c *ui.Context, a *state.State, t *ui.Theme) {
 					})
 				})
 				ui.Text(c, i18n.T("settings.general.hint")).
-					FontSize(theme.FontSize(12)).TextColor(t.TextMuted).Wrap()
+					FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).Wrap()
 				if a.Settings.UIErr != "" {
-					ui.Text(c, a.Settings.UIErr).FontSize(theme.FontSize(12)).TextColor(t.Danger).Wrap()
+					components.ErrorText(c, a.Settings.UIErr, t)
 				}
 
 				settingsSectionTitle(c, t, i18n.T("settings.general.data"))
 				settingsCard(c, t, func() {
 					ui.Column(c).Padding(12, 16).Gap(4).Children(func() {
-						ui.Text(c, i18n.T("settings.general.dataDir")).FontSize(theme.FontSize(13))
-						ui.Text(c, a.Settings.DataDir).Font("monospace").FontSize(theme.FontSize(12)).
+						ui.Text(c, i18n.T("settings.general.dataDir")).FontSize(theme.TextBody())
+						ui.Text(c, a.Settings.DataDir).Font("monospace").FontSize(theme.TextBodySmall()).
 							TextColor(t.TextMuted).Wrap()
 						ui.Text(c, i18n.T("settings.general.dataHint")).
-							FontSize(theme.FontSize(12)).TextColor(t.TextMuted).Wrap()
+							FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).Wrap()
 					})
 				})
 			})

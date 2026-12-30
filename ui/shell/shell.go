@@ -11,6 +11,7 @@ import (
 
 	"nextopsx/i18n"
 	"nextopsx/ui/assets"
+	"nextopsx/ui/components"
 	"nextopsx/ui/state"
 	"nextopsx/ui/theme"
 	"nextopsx/ui/views/ai"
@@ -48,11 +49,11 @@ func Shell(a *state.State) func(*ui.Context) {
 			ui.Column(c).Width(280).FillHeight().Background(t.Surface).
 				Border(1, t.Border).Children(func() {
 				ui.Row(c).Padding(12).Gap(8).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, i18n.T("shell.assets")).FontSize(theme.FontSize(16)).Bold()
+					ui.Text(c, i18n.T("shell.assets")).FontSize(theme.TextTitle()).Bold()
 					ui.Text(c, fmt.Sprintf("%d", hosts.Count(a.Roots))).TextColor(t.TextMuted)
 					ui.Spacer(c)
-					ui.Button(c, i18n.T("shell.newAsset")).FontSize(theme.FontSize(12)).OnClick(a.OpenNewHostForm)
-					ui.Button(c, i18n.T("shell.newFolder")).FontSize(theme.FontSize(12)).OnClick(a.OpenNewFolderForm)
+					ui.Button(c, i18n.T("shell.newAsset")).FontSize(theme.TextBodySmall()).OnClick(a.OpenNewHostForm)
+					ui.Button(c, i18n.T("shell.newFolder")).FontSize(theme.TextBodySmall()).OnClick(a.OpenNewFolderForm)
 				})
 				tree := ui.Scroll(c).Grow(1)
 				tree.ContextMenu(func(m *ui.Menu) {
@@ -86,13 +87,13 @@ func Shell(a *state.State) func(*ui.Context) {
 					return
 				}
 				ui.Row(c).Padding(10, 16).Gap(10).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, a.Selected.Name).FontSize(theme.FontSize(15)).Bold()
+					ui.Text(c, a.Selected.Name).FontSize(theme.TextSubtitle()).Bold()
 					if a.Selected.NodeType == "host" {
 						ui.Text(c, fmt.Sprintf("%s@%s:%d", a.Selected.User, a.Selected.Addr, a.Selected.Port)).
-							FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
+							FontSize(theme.TextBody()).TextColor(t.TextMuted)
 						ui.Spacer(c)
 						if a.Selected.Protocol == "winrm" {
-							ui.Button(c, i18n.T("shell.remoteDesktop")).FontSize(theme.FontSize(12)).OnClick(a.OpenRDP)
+							ui.Button(c, i18n.T("shell.remoteDesktop")).FontSize(theme.TextBodySmall()).OnClick(a.OpenRDP)
 						}
 						shellToggle(c, t, a.Layout.AIOpen, i18n.T("shell.tab.ai"), "spark", a.ToggleAIDrawer)
 						if label, color := ai.StateBadge(a, t); label != "" {
@@ -101,7 +102,7 @@ func Shell(a *state.State) func(*ui.Context) {
 						if a.IsSSHProtocol(a.Selected.Protocol) {
 							shellToggle(c, t, a.Layout.SFTPOpen, "SFTP", "folder", a.ToggleSFTPDrawer)
 							snippets := ui.Button(c, i18n.T("shell.history")).
-								FontSize(theme.FontSize(12)).
+								FontSize(theme.TextBodySmall()).
 								Tooltip(i18n.T("history.title")).
 								OnClick(a.ToggleSnippetPicker)
 							if !a.CanUseSnippet() {
@@ -114,11 +115,11 @@ func Shell(a *state.State) func(*ui.Context) {
 						}
 						return
 					}
-					ui.Text(c, i18n.T("shell.folder")).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
+					ui.Text(c, i18n.T("shell.folder")).FontSize(theme.TextBody()).TextColor(t.TextMuted)
 				})
 				if a.ErrMsg != "" {
 					ui.Row(c).Padding(0, 16).Children(func() {
-						ui.Text(c, a.ErrMsg).FontSize(theme.FontSize(12)).TextColor(t.Danger).Wrap()
+						ui.Text(c, a.ErrMsg).FontSize(theme.TextBodySmall()).TextColor(t.Danger).Wrap()
 					})
 				}
 				ui.Divider(c)
@@ -136,23 +137,7 @@ func Shell(a *state.State) func(*ui.Context) {
 // shellToggle is the header's pane switch: a quiet button that fills in while
 // its drawer is open.
 func shellToggle(c *ui.Context, t *ui.Theme, active bool, label, icon string, onClick func()) {
-	color := t.TextMuted
-	if active {
-		color = t.Accent
-	}
-	btn := ui.ButtonBase(c).Padding(4, 8).Radius(6).Gap(6).
-		AlignItems(ui.Center).Cursor(ui.CursorPointer).OnClick(onClick)
-	if active {
-		btn = btn.Background(t.SurfaceHover)
-	} else if btn.Hovered() {
-		btn = btn.Background(t.Surface)
-	}
-	btn.Children(func() {
-		if s := assets.SVG(icon); s != nil {
-			ui.Icon(c, s).Size(14, 14).TextColor(color)
-		}
-		ui.Text(c, label).FontSize(theme.FontSize(12)).TextColor(color)
-	})
+	components.IconTextButton(c, t, active, label, icon, onClick)
 }
 
 // hostWorkbench is the persistent main view with the optional file drawer on
@@ -256,11 +241,11 @@ func aiDrawerBar(c *ui.Context, a *state.State, t *ui.Theme) {
 		if s := assets.SVG("spark"); s != nil {
 			ui.Icon(c, s).Size(13, 13).TextColor(t.Accent)
 		}
-		ui.Text(c, i18n.T("ai.conversation.defaultTitle")).FontSize(theme.FontSize(12)).Bold()
+		ui.Text(c, i18n.T("ai.conversation.defaultTitle")).FontSize(theme.TextBodySmall()).Bold()
 		if label, color := ai.StateBadge(a, t); label != "" {
-			ui.Text(c, label).FontSize(theme.FontSize(10)).TextColor(color)
+			ui.Text(c, label).FontSize(theme.TextCaption()).TextColor(color)
 		}
 		ui.Spacer(c)
-		ui.Text(c, i18n.T("ai.drawer.expand")).FontSize(theme.FontSize(10)).TextColor(t.TextMuted)
+		ui.Text(c, i18n.T("ai.drawer.expand")).FontSize(theme.TextCaption()).TextColor(t.TextMuted)
 	})
 }

@@ -5,6 +5,7 @@ import (
 
 	"nextopsx/i18n"
 	"nextopsx/ui/assets"
+	"nextopsx/ui/components"
 	"nextopsx/ui/state"
 	"nextopsx/ui/theme"
 )
@@ -35,20 +36,8 @@ func Tabs(c *ui.Context, a *state.State) {
 }
 
 func tabArrow(c *ui.Context, t *ui.Theme, icon, label string, disabled bool, onClick func()) {
-	color := t.TextMuted
-	btn := ui.ButtonBase(c).Size(22, 22).Radius(5).
-		Tooltip(label).Label(label).Cursor(ui.CursorPointer).OnClick(onClick)
-	if disabled {
-		btn = btn.Disabled(true).Cursor(ui.CursorDefault)
-		color = color.Alpha(0.35)
-	} else if btn.Hovered() {
-		btn = btn.Background(t.SurfaceHover)
-	}
-	btn.Children(func() {
-		if svg := assets.SVG(icon); svg != nil {
-			ui.Icon(c, svg).Size(14, 14).TextColor(color)
-		}
-	})
+	components.IconButtonWith(c, t, icon, label,
+		components.IconButtonOptions{Style: components.IconButtonCompact, Disabled: disabled}, onClick)
 }
 
 func assetTab(c *ui.Context, a *state.State, t *ui.Theme, id string) {
@@ -75,7 +64,7 @@ func assetTab(c *ui.Context, a *state.State, t *ui.Theme, id string) {
 			if b := assets.ProtocolBitmap(protocol); b != nil {
 				ui.Image(c, b).Size(14, 14)
 			}
-			ui.Text(c, a.HostLabel(id)).FontSize(theme.FontSize(12)).
+			ui.Text(c, a.HostLabel(id)).FontSize(theme.TextBodySmall()).
 				TextColor(nameColor).SingleLine().MaxWidth(180)
 			if session != nil {
 				dot := t.Success
@@ -89,20 +78,9 @@ func assetTab(c *ui.Context, a *state.State, t *ui.Theme, id string) {
 			}
 		})
 
-		closeLabel := i18n.T("terminal.tabs.close")
-		closeButton := ui.ButtonBase(c).Size(20, 20).Radius(4).
-			Tooltip(closeLabel).Label(closeLabel).
-			Cursor(ui.CursorPointer).OnClick(func() { a.CloseAssetTab(id) })
-		closeColor := t.TextMuted
-		if closeButton.Hovered() {
-			closeButton = closeButton.Background(t.SurfacePressed)
-			closeColor = t.Text
-		}
-		closeButton.Children(func() {
-			if svg := assets.SVG("close"); svg != nil {
-				ui.Icon(c, svg).Size(13, 13).TextColor(closeColor)
-			}
-		})
+		components.IconButtonWith(c, t, "close", i18n.T("terminal.tabs.close"),
+			components.IconButtonOptions{Style: components.IconButtonSmall},
+			func() { a.CloseAssetTab(id) })
 	})
 	if active && a.TakeTabScroll(id) {
 		row.ScrollIntoView()

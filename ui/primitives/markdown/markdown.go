@@ -626,7 +626,7 @@ func View(c *ui.Context, src string) {
 	t := c.Theme()
 	blocks := mdParse(src)
 	if len(blocks) == 0 {
-		ui.Text(c, src).FontSize(theme.FontSize(13)).Wrap()
+		ui.Text(c, src).FontSize(theme.TextBody()).Wrap()
 		return
 	}
 	ui.Column(c).Gap(6).Children(func() {
@@ -654,7 +654,7 @@ func mdRenderBlocks(c *ui.Context, blocks []Block, t *ui.Theme) {
 			ui.Scroll(c).MaxHeight(320).Children(func() {
 				ui.Column(c).Background(t.Background).Border(1, t.Border).Radius(4).
 					Padding(6, 8).Children(func() {
-					ui.Text(c, b.Text).Font("monospace").FontSize(theme.FontSize(12)).Wrap()
+					ui.Text(c, b.Text).Font("monospace").FontSize(theme.TextBodySmall()).Wrap()
 				})
 			})
 		case Rule:
@@ -673,7 +673,7 @@ func mdRenderBlocks(c *ui.Context, blocks []Block, t *ui.Theme) {
 					marker = fmt.Sprintf("%d.", i+1)
 				}
 				ui.Row(c).Gap(6).AlignItems(ui.Start).Children(func() {
-					ui.Text(c, marker).Width(20).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
+					ui.Text(c, marker).Width(20).FontSize(theme.TextBody()).TextColor(t.TextMuted)
 					ui.Column(c).Grow(1).Children(func() {
 						mdRenderBlocks(c, item, t)
 					})
@@ -718,7 +718,7 @@ func mdTableCell(c *ui.Context, inlines []Inline, align TableAlign, header bool,
 	if len(spans) == 0 {
 		return
 	}
-	text := ui.RichText(c, spans...).FontSize(theme.FontSize(12)).LineHeight(1.4).
+	text := ui.RichText(c, spans...).FontSize(theme.TextBodySmall()).LineHeight(1.4).
 		TextAlign(mdTableAlign(align))
 	if header {
 		text = text.Bold()

@@ -7,6 +7,7 @@ import (
 
 	"nextopsx/i18n"
 	"nextopsx/ui/assets"
+	"nextopsx/ui/components"
 	"nextopsx/ui/state"
 	"nextopsx/ui/theme"
 )
@@ -33,7 +34,7 @@ func hostFormDialog(c *ui.Context, a *state.State) {
 						Placeholder(i18n.T("hosts.form.namePlaceholder"))
 				})
 				if f.Err != "" {
-					ui.Text(c, f.Err).FontSize(theme.FontSize(13)).TextColor(t.Danger).Wrap()
+					ui.Text(c, f.Err).FontSize(theme.TextBody()).TextColor(t.Danger).Wrap()
 				}
 				ui.Divider(c)
 				formFooter(c, a, t, f, false, a.CloseHostForm)
@@ -46,7 +47,7 @@ func hostFormDialog(c *ui.Context, a *state.State) {
 	// drawer share the whole content area.
 	ui.DialogBase(c, &f.Open, func(back, panel ui.Element) {
 		t := c.Theme()
-		back.Background(ui.RGBA(0, 0, 0, 0.45))
+		back.Background(theme.Overlay)
 		w, h := c.Size()
 		panel.Size(w, h).Background(t.Background).Children(func() {
 			ui.Column(c).Fill().Padding(24).Gap(12).Children(func() {
@@ -71,9 +72,9 @@ func hostFormHeader(c *ui.Context, a *state.State, t *ui.Theme, f *state.HostFor
 		title = i18n.T("hosts.form.title.edit")
 	}
 	ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, title).FontSize(theme.FontSize(17)).Bold()
+		ui.Text(c, title).FontSize(theme.TextHeading()).Bold()
 		ui.Text(c, i18n.Tf("hosts.form.location", a.HostFormParentLabel())).
-			FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+			FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 	})
 }
 
@@ -81,9 +82,9 @@ func protocolPicker(c *ui.Context, a *state.State, t *ui.Theme, f *state.HostFor
 	ui.Column(c).Fill().MinWidth(0).MinHeight(0).Gap(8).Children(func() {
 		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, i18n.T("hosts.form.chooseProtocol")).
-				FontSize(theme.FontSize(13)).Bold()
+				FontSize(theme.TextBody()).Bold()
 			ui.Text(c, i18n.T("hosts.form.protocolHint")).
-				FontSize(theme.FontSize(11)).TextColor(t.TextMuted).SingleLine()
+				FontSize(theme.TextSmall()).TextColor(t.TextMuted).SingleLine()
 		})
 		columns := 3
 		if w, _ := c.Size(); w >= 1400 {
@@ -120,9 +121,9 @@ func protocolCard(c *ui.Context, a *state.State, t *ui.Theme,
 			ui.Image(c, b).Size(28, 28)
 		}
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-			ui.Text(c, opt.Label).FontSize(theme.FontSize(14)).Bold()
+			ui.Text(c, opt.Label).FontSize(theme.TextLabel()).Bold()
 			if opt.Summary != "" {
-				ui.Text(c, opt.Summary).FontSize(theme.FontSize(11)).
+				ui.Text(c, opt.Summary).FontSize(theme.TextSmall()).
 					TextColor(t.TextMuted).Wrap()
 			}
 		})
@@ -132,14 +133,14 @@ func protocolCard(c *ui.Context, a *state.State, t *ui.Theme,
 func hostFormDrawer(c *ui.Context, a *state.State, t *ui.Theme, f *state.HostForm) {
 	ui.Column(c).Absolute().Right(0).Top(0).Bottom(0).Width(600).
 		Background(t.Background).BorderWidth(0, 0, 0, 1).BorderColor(t.Border).
-		Shadow(-10, 0, 30, 0, ui.RGBA(0, 0, 0, 0.28)).
+		Shadow(-10, 0, 30, 0, theme.Shadow).
 		Padding(16, 16, 16, 20).Gap(10).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			if b := assets.ProtocolBitmap(f.Protocol); b != nil {
 				ui.Image(c, b).Size(24, 24)
 			}
 			ui.Text(c, a.HostProtocolLabel(f.Protocol)).
-				FontSize(theme.FontSize(15)).Bold()
+				FontSize(theme.TextSubtitle()).Bold()
 		})
 		ui.Divider(c)
 		ui.Scroll(c).Grow(1).Children(func() {
@@ -237,7 +238,7 @@ func hostFormFields(c *ui.Context, a *state.State, t *ui.Theme, f *state.HostFor
 		})
 		if f.EditingID != "" {
 			ui.Text(c, i18n.T("hosts.form.editKeepHint")).
-				FontSize(theme.FontSize(12)).TextColor(t.TextMuted).Padding(0, 0, 0, 100)
+				FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).Padding(0, 0, 0, 100)
 		}
 	}
 
@@ -279,7 +280,7 @@ func hostFormFields(c *ui.Context, a *state.State, t *ui.Theme, f *state.HostFor
 		}
 	})
 	ui.Text(c, i18n.T("hosts.form.autoApproveHint")).
-		FontSize(theme.FontSize(12)).TextColor(t.TextMuted).Wrap().Padding(0, 0, 0, 100)
+		FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).Wrap().Padding(0, 0, 0, 100)
 
 	if f.TestMsg != "" {
 		color := t.TextMuted
@@ -288,11 +289,11 @@ func hostFormFields(c *ui.Context, a *state.State, t *ui.Theme, f *state.HostFor
 		} else if !strings.HasPrefix(f.TestMsg, i18n.T("hosts.test.testingPrefix")) {
 			color = t.Danger
 		}
-		ui.Text(c, f.TestMsg).FontSize(theme.FontSize(13)).TextColor(color).Wrap().
+		ui.Text(c, f.TestMsg).FontSize(theme.TextBody()).TextColor(color).Wrap().
 			Padding(0, 0, 0, 100)
 	}
 	if f.Err != "" {
-		ui.Text(c, f.Err).FontSize(theme.FontSize(13)).TextColor(t.Danger).Wrap()
+		components.ErrorText(c, f.Err, t)
 	}
 }
 
@@ -320,35 +321,21 @@ func secretField(c *ui.Context, t *ui.Theme, f *state.HostForm,
 		}
 		// KeepFocus lets the user keep typing in the field: pressing the eye
 		// does not move the keyboard focus out of the input.
-		toggle := ui.ButtonBase(c).Size(24, 24).Radius(4).KeepFocus().
-			Tooltip(action).Label(action).Cursor(ui.CursorPointer).
-			OnClick(func() { f.SecretVisible = !f.SecretVisible })
-		color := t.TextMuted
-		if toggle.Hovered() {
-			toggle = toggle.Background(t.SurfaceHover)
-			color = t.Text
-		}
-		toggle.Children(func() {
-			ui.Icon(c, s).Size(16, 16).TextColor(color)
-		})
+		toggle := components.IconButtonWith(c, t, icon, action,
+			components.IconButtonOptions{Style: components.IconButtonSmall, KeepFocus: true},
+			func() { f.SecretVisible = !f.SecretVisible })
 		toggle.Absolute().Right(t.Space(0.5)).Top(0).Bottom(0).MarginY(ui.Auto)
 	})
 }
 
 func formRow(c *ui.Context, t *ui.Theme, label string, build func()) {
-	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, label).Width(100).FontSize(theme.FontSize(13)).TextColor(t.TextMuted).SingleLine()
-		build()
-	})
+	components.FormRow(c, t, label, build)
 }
 
 // formField is one half of a two-column row. Two grow equally, so the
 // controls line up between rows.
 func formField(c *ui.Context, t *ui.Theme, label string, build func()) {
-	ui.Row(c).Grow(1).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, label).Width(100).FontSize(theme.FontSize(13)).TextColor(t.TextMuted).SingleLine()
-		build()
-	})
+	components.FormField(c, t, label, build)
 }
 
 func formPair(c *ui.Context, left, right func()) {
@@ -362,66 +349,53 @@ func formFooter(c *ui.Context, a *state.State, t *ui.Theme, f *state.HostForm,
 	canTest bool, onCancel func()) {
 	ui.Row(c).AlignItems(ui.Center).Children(func() {
 		if canTest {
-			test := ui.Button(c, i18n.T("hosts.form.test")).Width(100)
-			if f.Busy {
-				test = test.Disabled(true)
-			}
-			test.OnClick(a.TestHostConnection)
+			components.Button(c, t, i18n.T("hosts.form.test"), a.TestHostConnection,
+				components.WithWidth(100), components.WithDisabled(f.Busy))
 		}
 		ui.Spacer(c)
 		ui.Row(c).Gap(8).Children(func() {
-			cancel := ui.Button(c, i18n.T("hosts.form.cancel")).Width(84)
-			cancel.OnClick(onCancel)
-			save := ui.PrimaryButton(c, i18n.T("hosts.form.save")).Width(84)
-			if f.Busy {
-				save = save.Disabled(true)
-			}
-			save.OnClick(a.SaveHostForm)
+			components.Button(c, t, i18n.T("hosts.form.cancel"), onCancel,
+				components.WithWidth(84))
+			components.PrimaryButton(c, t, i18n.T("hosts.form.save"), a.SaveHostForm,
+				components.WithWidth(84), components.WithDisabled(f.Busy))
 		})
 	})
 }
 
 func renameDialog(c *ui.Context, a *state.State) {
-	ui.Modal(c, &a.Hosts.RenameOpen, func() {
-		t := c.Theme()
-		ui.Column(c).Width(420).Padding(18).Gap(10).Children(func() {
-			ui.Text(c, i18n.T("hosts.form.renameTitle")).FontSize(theme.FontSize(16)).Bold()
-			c.Key("host-rename-name")
-			ui.TextInput(c, &a.Hosts.RenameName).Label(i18n.T("hosts.form.newName")).Grow(1)
-			ui.Row(c).Justify(ui.End).Gap(8).Children(func() {
-				ui.Button(c, i18n.T("hosts.form.cancel")).OnClick(func() { a.Hosts.RenameOpen = false })
-				ui.PrimaryButton(c, i18n.T("hosts.form.save")).OnClick(a.SaveRename)
-			})
-			if a.Hosts.Err != "" {
-				ui.Text(c, a.Hosts.Err).FontSize(theme.FontSize(13)).TextColor(t.Danger).Wrap()
-			}
-		})
+	components.Modal(c, &a.Hosts.RenameOpen, 420, func(t *ui.Theme) {
+		components.DialogTitle(c, t, i18n.T("hosts.form.renameTitle"))
+		c.Key("host-rename-name")
+		ui.TextInput(c, &a.Hosts.RenameName).Label(i18n.T("hosts.form.newName")).Grow(1)
+		components.DialogActions(c, t,
+			i18n.T("hosts.form.cancel"), func() { a.Hosts.RenameOpen = false },
+			i18n.T("hosts.form.save"), a.SaveRename, false)
+		if a.Hosts.Err != "" {
+			components.ErrorText(c, a.Hosts.Err, t)
+		}
 	})
 }
 
 func moveDialog(c *ui.Context, a *state.State) {
-	ui.Modal(c, &a.Hosts.MoveOpen, func() {
-		t := c.Theme()
-		ui.Column(c).Width(460).Padding(18).Gap(8).Children(func() {
-			ui.Text(c, i18n.T("hosts.form.moveTitle")).FontSize(theme.FontSize(16)).Bold()
-			ui.Text(c, i18n.T("hosts.form.moveHint")).
-				FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
-			ui.Scroll(c).MaxHeight(300).Children(func() {
-				ui.Column(c).Gap(4).Children(func() {
-					ui.Button(c, i18n.T("hosts.root")).OnClick(func() { a.MoveNodeTo("") })
-					for _, n := range a.MoveTargets() {
-						id := n.ID
-						ui.Button(c, n.Name).OnClick(func() { a.MoveNodeTo(id) })
-					}
-				})
+	components.Modal(c, &a.Hosts.MoveOpen, 460, func(t *ui.Theme) {
+		components.DialogTitle(c, t, i18n.T("hosts.form.moveTitle"))
+		components.MutedText(c, t, i18n.T("hosts.form.moveHint"))
+		ui.Scroll(c).MaxHeight(300).Children(func() {
+			ui.Column(c).Gap(4).Children(func() {
+				components.Button(c, t, i18n.T("hosts.root"), func() { a.MoveNodeTo("") })
+				for _, n := range a.MoveTargets() {
+					id := n.ID
+					components.Button(c, t, n.Name, func() { a.MoveNodeTo(id) })
+				}
 			})
-			ui.Row(c).Justify(ui.End).Children(func() {
-				ui.Button(c, i18n.T("hosts.form.cancel")).OnClick(func() { a.Hosts.MoveOpen = false })
-			})
-			if a.Hosts.Err != "" {
-				ui.Text(c, a.Hosts.Err).FontSize(theme.FontSize(13)).TextColor(t.Danger).Wrap()
-			}
 		})
+		ui.Row(c).Justify(ui.End).Children(func() {
+			components.Button(c, t, i18n.T("hosts.form.cancel"),
+				func() { a.Hosts.MoveOpen = false })
+		})
+		if a.Hosts.Err != "" {
+			components.ErrorText(c, a.Hosts.Err, t)
+		}
 	})
 }
 

@@ -37,7 +37,7 @@ func GridViewMenu(c *ui.Context, grid *ui.ListState, res *dbexec.Result, t *ui.T
 	table := ui.Table(c, grid, cols, rows, func(row, col int) {
 		if placeholder {
 			if col == 0 {
-				ui.Text(c, i18n.T("db.result.empty")).FontSize(theme.FontSize(12)).TextColor(t.TextMuted).SingleLine()
+				ui.Text(c, i18n.T("db.result.empty")).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).SingleLine()
 			} else {
 				ui.Text(c, "").SingleLine()
 			}
@@ -50,7 +50,7 @@ func GridViewMenu(c *ui.Context, grid *ui.ListState, res *dbexec.Result, t *ui.T
 		if col < len(res.Rows[row]) && res.Rows[row][col] != nil {
 			text = dbexec.CellText(res.Rows[row][col])
 		}
-		ui.Text(c, text).FontSize(theme.FontSize(12)).SingleLine()
+		ui.Text(c, text).FontSize(theme.TextBodySmall()).SingleLine()
 	}).Grow(1).MinWidth(0)
 	if menu != nil {
 		table = table.ContextMenu(menu)

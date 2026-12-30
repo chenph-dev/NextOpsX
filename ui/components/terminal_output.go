@@ -15,11 +15,11 @@ import (
 func TerminalOutput(c *ui.Context, output string, maxHeight float32) {
 	if strings.TrimSpace(output) == "" {
 		ui.Text(c, i18n.T("ai.tool.noOutput")).Font("monospace").
-			FontSize(theme.FontSize(12)).TextColor(theme.TerminalMuted)
+			FontSize(theme.TextBodySmall()).TextColor(theme.TerminalMuted)
 		return
 	}
 	ui.Scroll(c).MaxHeight(maxHeight).Children(func() {
 		ui.RichText(c, ansi.Spans(output)...).Font("monospace").
-			FontSize(theme.FontSize(12)).TextColor(theme.TerminalFg).Wrap()
+			FontSize(theme.TextBodySmall()).TextColor(theme.TerminalFg).Wrap()
 	})
 }

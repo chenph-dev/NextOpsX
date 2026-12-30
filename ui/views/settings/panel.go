@@ -5,6 +5,7 @@ import (
 
 	"nextopsx/i18n"
 	"nextopsx/ui/assets"
+	"nextopsx/ui/components"
 	"nextopsx/ui/state"
 	"nextopsx/ui/theme"
 )
@@ -60,20 +61,13 @@ func settingsNav(c *ui.Context, a *state.State, t *ui.Theme) {
 			if s := assets.ObjectSVG("sliders"); s != nil {
 				ui.Icon(c, s).Size(16, 16)
 			}
-			ui.Text(c, "NextOpsX").FontSize(theme.FontSize(14)).Bold()
+			ui.Text(c, "NextOpsX").FontSize(theme.TextLabel()).Bold()
 		})
 		ui.Row(c).Padding(6, 10).Children(func() {
-			back := ui.ButtonBase(c).Padding(5, 8).Radius(6).Gap(6).
-				AlignItems(ui.Center).OnClick(a.CloseSettings)
-			back.Children(func() {
-				if s := assets.ObjectSVG("back"); s != nil {
-					ui.Icon(c, s).Size(13, 13)
-				}
-				ui.Text(c, i18n.T("settings.back")).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
-			})
+			components.NavButton(c, t, i18n.T("settings.back"), "back", false, a.CloseSettings)
 		})
 		ui.Row(c).Padding(14, 8).Children(func() {
-			ui.Text(c, i18n.T("settings.title")).FontSize(theme.FontSize(11)).TextColor(t.TextMuted)
+			ui.Text(c, i18n.T("settings.title")).FontSize(theme.TextSmall()).TextColor(t.TextMuted)
 		})
 		ui.Column(c).Padding(6).Gap(2).Children(func() {
 			settingsNavItem(c, a, t, state.SettingsGeneral, i18n.T("settings.nav.general"), "sliders")
@@ -87,31 +81,17 @@ func settingsNav(c *ui.Context, a *state.State, t *ui.Theme) {
 		ui.Spacer(c)
 		ui.Divider(c)
 		ui.Row(c).Padding(14, 10).Children(func() {
-			ui.Text(c, "NextOpsX").FontSize(theme.FontSize(11)).TextColor(t.TextMuted)
+			ui.Text(c, "NextOpsX").FontSize(theme.TextSmall()).TextColor(t.TextMuted)
 		})
 	})
 }
 
 func settingsNavItem(c *ui.Context, a *state.State, t *ui.Theme, tab state.SettingsTab, label, icon string) {
-	selected := a.Settings.Tab == tab
-	row := ui.Row(c).Padding(8, 10).Radius(6).Gap(8).AlignItems(ui.Center).OnClick(func() {
+	components.NavButton(c, t, label, icon, a.Settings.Tab == tab, func() {
 		// 点击当前分区不应重新加载，否则会丢掉未保存的编辑。
 		if a.Settings.Tab != tab {
 			a.OpenSettings(tab)
 		}
-	})
-	if selected {
-		row = row.Background(t.SurfaceHover)
-	}
-	row.Children(func() {
-		color := t.TextMuted
-		if selected {
-			color = t.Accent
-		}
-		if s := assets.ObjectSVG(icon); s != nil {
-			ui.Icon(c, s).Size(14, 14).TextColor(color)
-		}
-		ui.Text(c, label).FontSize(theme.FontSize(13)).TextColor(color)
 	})
 }
 
@@ -121,7 +101,7 @@ func settingsPageHeader(c *ui.Context, a *state.State, t *ui.Theme) {
 		if s := assets.ObjectSVG(icon); s != nil {
 			ui.Icon(c, s).Size(16, 16)
 		}
-		ui.Text(c, title).FontSize(theme.FontSize(16)).Bold()
+		ui.Text(c, title).FontSize(theme.TextTitle()).Bold()
 	})
 	ui.Divider(c)
 }
@@ -147,18 +127,14 @@ func settingsSectionMeta(tab state.SettingsTab) (title, icon string) {
 
 // settingsCard is a rounded group of settings rows.
 func settingsCard(c *ui.Context, t *ui.Theme, fn func()) {
-	ui.Column(c).Background(t.Surface).Border(1, t.Border).Radius(8).Children(fn)
+	components.Card(c, t, fn)
 }
 
 // settingsRow puts a label on the left and its control on the right.
 func settingsRow(c *ui.Context, label string, control func()) {
-	ui.Row(c).Padding(12, 16).Gap(12).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, label).FontSize(theme.FontSize(13))
-		ui.Spacer(c)
-		control()
-	})
+	components.LabeledRow(c, c.Theme(), label, control)
 }
 
 func settingsSectionTitle(c *ui.Context, t *ui.Theme, title string) {
-	ui.Text(c, title).FontSize(theme.FontSize(13)).Bold().TextColor(t.TextMuted)
+	components.SectionTitle(c, t, title)
 }

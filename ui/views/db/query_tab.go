@@ -26,7 +26,7 @@ func QueryTab(c *ui.Context, a *state.State, tab *state.DBTab, t *ui.Theme) {
 			if tab.Running {
 				ui.Row(c).Padding(20).Center().Children(func() {
 					ui.Spinner(c)
-					ui.Text(c, i18n.T("db.query.running")).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+					ui.Text(c, i18n.T("db.query.running")).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 				})
 				return
 			}
@@ -48,12 +48,12 @@ func QueryTab(c *ui.Context, a *state.State, tab *state.DBTab, t *ui.Theme) {
 func TableTab(c *ui.Context, a *state.State, tab *state.DBTab, t *ui.Theme) {
 	ui.Column(c).Fill().MinWidth(0).Padding(8).Gap(6).Children(func() {
 		ui.Row(c).MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, tab.TableName).FontSize(theme.FontSize(13)).Bold().SingleLine()
+			ui.Text(c, tab.TableName).FontSize(theme.TextBody()).Bold().SingleLine()
 			if tab.HasTotal {
-				ui.Text(c, i18n.Tf("db.table.total", tab.Total)).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+				ui.Text(c, i18n.Tf("db.table.total", tab.Total)).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 			}
 			if tab.DurationMS > 0 {
-				ui.Text(c, fmt.Sprintf("%dms", tab.DurationMS)).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+				ui.Text(c, fmt.Sprintf("%dms", tab.DurationMS)).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 			}
 			ui.Spacer(c)
 
@@ -63,7 +63,7 @@ func TableTab(c *ui.Context, a *state.State, tab *state.DBTab, t *ui.Theme) {
 					prev = prev.Disabled(true)
 				}
 				prev.OnClick(func() { a.DBTablePage(-1) })
-				ui.Text(c, dbPageLabel(tab.Page, tab.PageSize, tab.HasTotal, tab.Total)).FontSize(theme.FontSize(12))
+				ui.Text(c, dbPageLabel(tab.Page, tab.PageSize, tab.HasTotal, tab.Total)).FontSize(theme.TextBodySmall())
 				next := ui.Button(c, i18n.T("db.table.next"))
 				if !dbTableCanNext(tab) {
 					next = next.Disabled(true)
@@ -77,7 +77,7 @@ func TableTab(c *ui.Context, a *state.State, tab *state.DBTab, t *ui.Theme) {
 		case tab.Running:
 			ui.Row(c).Padding(20).Center().Children(func() {
 				ui.Spinner(c)
-				ui.Text(c, i18n.T("db.table.loading")).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+				ui.Text(c, i18n.T("db.table.loading")).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 			})
 		case tab.Err != "":
 			components.ErrorText(c, tab.Err, t)

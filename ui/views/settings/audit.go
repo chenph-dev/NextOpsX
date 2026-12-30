@@ -16,35 +16,29 @@ import (
 func auditSettings(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Column(c).Grow(1).MinHeight(0).MinWidth(0).Children(func() {
 		ui.Row(c).Padding(8, 14).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, i18n.T("settings.audit.title")).FontSize(theme.FontSize(13)).Bold()
+			ui.Text(c, i18n.T("settings.audit.title")).FontSize(theme.TextBody()).Bold()
 			ui.Spacer(c)
-			ui.Button(c, i18n.T("settings.audit.refresh")).OnClick(a.LoadAudit)
+			components.Button(c, t, i18n.T("settings.audit.refresh"), a.LoadAudit)
 		})
 		ui.Divider(c)
 		switch {
 		case a.Audit.Loading && len(a.Audit.Logs) == 0:
-			ui.Row(c).Grow(1).Center().Children(func() {
-				ui.Spinner(c)
-				ui.Text(c, i18n.T("settings.audit.loading")).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
-			})
+			components.LoadingBlock(c, t, i18n.T("settings.audit.loading")).Grow(1)
 		case a.Audit.Err != "" && len(a.Audit.Logs) == 0:
 			ui.Column(c).Padding(16).Gap(6).Children(func() {
 				components.ErrorText(c, a.Audit.Err, t)
-				ui.Button(c, i18n.T("settings.audit.retry")).OnClick(a.LoadAudit)
+				components.Button(c, t, i18n.T("settings.audit.retry"), a.LoadAudit)
 			})
 		default:
 			if a.Audit.Err != "" {
-				ui.Text(c, a.Audit.Err).FontSize(theme.FontSize(12)).TextColor(t.Danger).
-					Padding(4, 16).Wrap()
+				ui.Column(c).Padding(4, 16).Children(func() {
+					components.ErrorText(c, a.Audit.Err, t)
+				})
 			}
 			auditSummary(c, a, t)
 			ui.Divider(c)
 			if len(a.Audit.Logs) == 0 {
-				ui.Column(c).Padding(16).Gap(6).Children(func() {
-					ui.Text(c, i18n.T("settings.audit.emptyTitle")).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
-					ui.Text(c, i18n.T("settings.audit.emptyHint")).
-						FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
-				})
+				components.EmptyBlock(c, t, i18n.T("settings.audit.emptyTitle"), i18n.T("settings.audit.emptyHint"))
 				return
 			}
 			auditTable(c, a, t)
@@ -69,8 +63,8 @@ func auditSummary(c *ui.Context, a *state.State, t *ui.Theme) {
 
 func auditStat(c *ui.Context, t *ui.Theme, label, value string) {
 	ui.Column(c).Gap(1).Children(func() {
-		ui.Text(c, value).FontSize(theme.FontSize(15)).Bold().SingleLine()
-		ui.Text(c, label).FontSize(theme.FontSize(11)).TextColor(t.TextMuted).SingleLine()
+		ui.Text(c, value).FontSize(theme.TextSubtitle()).Bold().SingleLine()
+		ui.Text(c, label).FontSize(theme.TextSmall()).TextColor(t.TextMuted).SingleLine()
 	})
 }
 
@@ -131,7 +125,7 @@ func auditTable(c *ui.Context, a *state.State, t *ui.Theme) {
 		switch col {
 		case 0:
 			ui.Text(c, time.Unix(l.Ts, 0).Format("01-02 15:04:05")).
-				FontSize(theme.FontSize(12)).SingleLine()
+				FontSize(theme.TextBodySmall()).SingleLine()
 		case 1:
 			component := i18n.T("settings.audit.componentOther")
 			switch l.Component {
@@ -140,24 +134,24 @@ func auditTable(c *ui.Context, a *state.State, t *ui.Theme) {
 			case "tool":
 				component = i18n.T("settings.audit.componentTool")
 			}
-			ui.Text(c, component).FontSize(theme.FontSize(12)).SingleLine()
+			ui.Text(c, component).FontSize(theme.TextBodySmall()).SingleLine()
 		case 2:
-			ui.Text(c, l.Name).FontSize(theme.FontSize(12)).SingleLine()
+			ui.Text(c, l.Name).FontSize(theme.TextBodySmall()).SingleLine()
 		case 3:
-			ui.Text(c, l.Provider).FontSize(theme.FontSize(12)).SingleLine()
+			ui.Text(c, l.Provider).FontSize(theme.TextBodySmall()).SingleLine()
 		case 4:
-			ui.Text(c, fmt.Sprintf("%d", l.TokensIn)).FontSize(theme.FontSize(12)).SingleLine()
+			ui.Text(c, fmt.Sprintf("%d", l.TokensIn)).FontSize(theme.TextBodySmall()).SingleLine()
 		case 5:
-			ui.Text(c, fmt.Sprintf("%d", l.TokensOut)).FontSize(theme.FontSize(12)).SingleLine()
+			ui.Text(c, fmt.Sprintf("%d", l.TokensOut)).FontSize(theme.TextBodySmall()).SingleLine()
 		case 6:
-			ui.Text(c, fmt.Sprintf("%d", l.TokensTotal)).FontSize(theme.FontSize(12)).SingleLine()
+			ui.Text(c, fmt.Sprintf("%d", l.TokensTotal)).FontSize(theme.TextBodySmall()).SingleLine()
 		case 7:
-			ui.Text(c, fmt.Sprintf("%dms", l.DurationMS)).FontSize(theme.FontSize(12)).SingleLine()
+			ui.Text(c, fmt.Sprintf("%dms", l.DurationMS)).FontSize(theme.TextBodySmall()).SingleLine()
 		case 8:
 			if l.OK {
-				ui.Text(c, i18n.T("settings.audit.success")).FontSize(theme.FontSize(12)).TextColor(t.Success).SingleLine()
+				ui.Text(c, i18n.T("settings.audit.success")).FontSize(theme.TextBodySmall()).TextColor(t.Success).SingleLine()
 			} else {
-				ui.Text(c, i18n.T("settings.audit.failure")).FontSize(theme.FontSize(12)).TextColor(t.Danger).SingleLine()
+				ui.Text(c, i18n.T("settings.audit.failure")).FontSize(theme.TextBodySmall()).TextColor(t.Danger).SingleLine()
 			}
 		}
 	}).Grow(1).MinHeight(0).MinWidth(0)
@@ -167,23 +161,17 @@ func auditPager(c *ui.Context, a *state.State, t *ui.Theme) {
 	page, start, end, pages := auditPageBounds(a)
 	ui.Row(c).Padding(6, 14).Gap(8).AlignItems(ui.Center).Children(func() {
 		ui.Text(c, i18n.Tf("settings.audit.total", len(a.Audit.Logs))).
-			FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+			FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 		if end > start {
 			ui.Text(c, fmt.Sprintf("%d–%d", start+1, end)).
-				FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+				FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 		}
 		ui.Spacer(c)
-		prev := ui.Button(c, i18n.T("settings.audit.prev")).FontSize(theme.FontSize(12))
-		if page <= 0 {
-			prev = prev.Disabled(true)
-		}
-		prev.OnClick(a.AuditPrevPage)
-		ui.Text(c, i18n.Tf("settings.audit.page", page+1, pages)).FontSize(theme.FontSize(12))
-		next := ui.Button(c, i18n.T("settings.audit.next")).FontSize(theme.FontSize(12))
-		if page >= pages-1 {
-			next = next.Disabled(true)
-		}
-		next.OnClick(a.AuditNextPage)
+		components.Button(c, t, i18n.T("settings.audit.prev"), a.AuditPrevPage,
+			components.WithSmall(), components.WithDisabled(page <= 0))
+		ui.Text(c, i18n.Tf("settings.audit.page", page+1, pages)).FontSize(theme.TextBodySmall())
+		components.Button(c, t, i18n.T("settings.audit.next"), a.AuditNextPage,
+			components.WithSmall(), components.WithDisabled(page >= pages-1))
 	})
 }
 
@@ -201,9 +189,9 @@ func auditDetail(c *ui.Context, a *state.State, t *ui.Theme) {
 		if l.SessionID == "" {
 			line = time.Unix(l.Ts, 0).Format("2006-01-02 15:04:05")
 		}
-		ui.Text(c, line).FontSize(theme.FontSize(12)).TextColor(t.TextMuted).SingleLine()
+		ui.Text(c, line).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).SingleLine()
 		if l.Error != "" {
-			ui.Text(c, i18n.Tf("settings.audit.error", l.Error)).FontSize(theme.FontSize(12)).TextColor(t.Danger).Wrap()
+			ui.Text(c, i18n.Tf("settings.audit.error", l.Error)).FontSize(theme.TextBodySmall()).TextColor(t.Danger).Wrap()
 		}
 	})
 }

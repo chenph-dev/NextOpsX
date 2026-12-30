@@ -22,10 +22,10 @@ func ObjectTree(c *ui.Context, a *state.State, t *ui.Theme) {
 		ui.Divider(c)
 		ui.Row(c).Padding(4, 6).Gap(4).AlignItems(ui.Center).Children(func() {
 			c.Key("db-tree-filter")
-			ui.TextInput(c, &a.DB.Filter).Grow(1).FontSize(theme.FontSize(12)).
+			ui.TextInput(c, &a.DB.Filter).Grow(1).FontSize(theme.TextBodySmall()).
 				Placeholder(i18n.T("db.tree.filterPlaceholder"))
 			if a.DB.Filter != "" {
-				ui.Button(c, i18n.T("db.tree.clear")).FontSize(theme.FontSize(11)).OnClick(func() { a.DB.Filter = "" })
+				ui.Button(c, i18n.T("db.tree.clear")).FontSize(theme.TextSmall()).OnClick(func() { a.DB.Filter = "" })
 			}
 		})
 		ui.Divider(c)
@@ -33,7 +33,7 @@ func ObjectTree(c *ui.Context, a *state.State, t *ui.Theme) {
 		case a.DB.SchemaLoading:
 			ui.Row(c).Padding(16).Center().Children(func() {
 				ui.Spinner(c)
-				ui.Text(c, i18n.T("db.tree.loading")).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+				ui.Text(c, i18n.T("db.tree.loading")).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 			})
 		case a.DB.SchemaErr != "":
 			ui.Column(c).Padding(8).Children(func() {
@@ -45,12 +45,12 @@ func ObjectTree(c *ui.Context, a *state.State, t *ui.Theme) {
 				ui.Column(c).Padding(8).Gap(6).Children(func() {
 					if a.DB.Filter != "" {
 						ui.Text(c, i18n.Tf("db.tree.noMatch", a.DB.Filter)).
-							FontSize(theme.FontSize(12)).TextColor(t.TextMuted).Wrap()
+							FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).Wrap()
 						ui.Button(c, i18n.T("db.tree.clearFilter")).OnClick(func() { a.DB.Filter = "" })
 						return
 					}
 					ui.Text(c, dbEmptySchemaHint(a, a.DB.Protocol)).
-						FontSize(theme.FontSize(12)).TextColor(t.TextMuted).Wrap()
+						FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).Wrap()
 					ui.Button(c, i18n.T("db.toolbar.refreshSchema")).OnClick(a.RefreshDBSchema)
 				})
 				return
@@ -70,7 +70,7 @@ func ObjectTree(c *ui.Context, a *state.State, t *ui.Theme) {
 func dbObjectHeader(c *ui.Context, a *state.State, t *ui.Theme) {
 	active := a.ActiveDBTab()
 	ui.Row(c).Padding(4, 6).Gap(2).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, i18n.T("db.tree.objects")).FontSize(theme.FontSize(13)).Bold()
+		ui.Text(c, i18n.T("db.tree.objects")).FontSize(theme.TextBody()).Bold()
 		ui.Spacer(c)
 
 		components.IconButton(c, t, "play", i18n.T("db.toolbar.run"), true,

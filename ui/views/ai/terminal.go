@@ -57,7 +57,7 @@ func aiTerminalBubble(c *ui.Context, a *state.State, msg convstore.Message, meta
 		ui.Column(c).MaxWidthPercent(100).AlignItems(ui.Stretch).
 			Background(theme.TerminalBg).Border(1, theme.TerminalBorder).Radius(8).
 			Padding(8, 10).Gap(6).Children(func() {
-			ui.Button(c, head).Font("monospace").FontSize(theme.FontSize(12)).
+			ui.Button(c, head).Font("monospace").FontSize(theme.TextBodySmall()).
 				TextColor(theme.TerminalFg).Background(theme.TerminalBg).SingleLine().MinWidth(0).
 				Justify(ui.Start).Tooltip(command).
 				OnClick(func() { a.ToggleToolOutput(msg.ID) })
@@ -90,9 +90,9 @@ func aiToolTextBubble(c *ui.Context, msg convstore.Message, t *ui.Theme) {
 	ui.Column(c).AlignItems(ui.Start).Gap(2).Children(func() {
 		ui.Column(c).MaxWidth(720).AlignItems(ui.Stretch).Padding(8, 10).Radius(8).
 			Background(t.Surface).Border(1, t.Border).Children(func() {
-			ui.Text(c, name).FontSize(theme.FontSize(11)).TextColor(t.TextMuted)
+			ui.Text(c, name).FontSize(theme.TextSmall()).TextColor(t.TextMuted)
 			if empty {
-				ui.Text(c, i18n.T("ai.tool.noOutput")).FontSize(theme.FontSize(12)).
+				ui.Text(c, i18n.T("ai.tool.noOutput")).FontSize(theme.TextBodySmall()).
 					TextColor(t.TextMuted)
 				return
 			}

@@ -18,9 +18,9 @@ import (
 func skillsSettings(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Column(c).Fill().MinWidth(0).Children(func() {
 		ui.Row(c).Padding(8, 14).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, i18n.T("settings.skills.installed")).FontSize(theme.FontSize(13)).Bold()
+			ui.Text(c, i18n.T("settings.skills.installed")).FontSize(theme.TextBody()).Bold()
 			ui.Spacer(c)
-			ui.PrimaryButton(c, i18n.T("settings.skills.installZip")).OnClick(a.InstallSkillZip)
+			components.PrimaryButton(c, t, i18n.T("settings.skills.installZip"), a.InstallSkillZip)
 		})
 		ui.Divider(c)
 		ui.Row(c).Grow(1).FillHeight().MinWidth(0).AlignItems(ui.Stretch).Children(func() {
@@ -37,26 +37,19 @@ func skillsList(c *ui.Context, a *state.State, t *ui.Theme) {
 		Border(1, t.Border).Children(func() {
 		ui.Row(c).Padding(6, 10).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, i18n.Tf("settings.skills.installedCount", len(a.Skills.Items))).
-				FontSize(theme.FontSize(13)).Bold()
+				FontSize(theme.TextBody()).Bold()
 		})
 		ui.Divider(c)
 		switch {
 		case a.Skills.Loading:
-			ui.Row(c).Padding(16).Center().Children(func() {
-				ui.Spinner(c)
-				ui.Text(c, i18n.T("settings.skills.loading")).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
-			})
+			components.LoadingBlock(c, t, i18n.T("settings.skills.loading"))
 		case a.Skills.Err != "":
 			ui.Column(c).Padding(8).Gap(6).Children(func() {
 				components.ErrorText(c, a.Skills.Err, t)
-				ui.Button(c, i18n.T("settings.skills.retry")).OnClick(a.LoadSkills)
+				components.Button(c, t, i18n.T("settings.skills.retry"), a.LoadSkills)
 			})
 		case len(a.Skills.Items) == 0:
-			ui.Column(c).Padding(16).Gap(6).Children(func() {
-				ui.Text(c, i18n.T("settings.skills.emptyTitle")).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
-				ui.Text(c, i18n.T("settings.skills.emptyHint")).
-					FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
-			})
+			components.EmptyBlock(c, t, i18n.T("settings.skills.emptyTitle"), i18n.T("settings.skills.emptyHint"))
 		default:
 			ui.Scroll(c).Grow(1).Children(func() {
 				ui.Column(c).Gap(2).Children(func() {
@@ -71,19 +64,14 @@ func skillsList(c *ui.Context, a *state.State, t *ui.Theme) {
 
 func skillRow(c *ui.Context, a *state.State, s *skill.Skill, t *ui.Theme) {
 	selected := s.Name == a.Skills.Selected
-	row := ui.Row(c).Padding(6, 10).Radius(6).AlignItems(ui.Center).Gap(8)
-	if selected {
-		row = row.Background(t.SurfaceHover)
-	}
-	row.OnClick(func() { a.SelectSkill(s.Name) })
-	row.Children(func() {
+	components.ListRow(c, t, selected, func() { a.SelectSkill(s.Name) }, func() {
 		ui.Column(c).Grow(1).Gap(1).Children(func() {
-			ui.Text(c, s.Name).FontSize(theme.FontSize(13)).Bold().SingleLine()
+			ui.Text(c, s.Name).FontSize(theme.TextBody()).Bold().SingleLine()
 			desc := s.Description
 			if desc == "" {
 				desc = i18n.T("settings.skills.noDescription")
 			}
-			ui.Text(c, desc).FontSize(theme.FontSize(12)).TextColor(t.TextMuted).SingleLine()
+			ui.Text(c, desc).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).SingleLine()
 		})
 		c.Key("skill-toggle-" + s.Name)
 		sw := ui.Switch(c, &s.Enabled)
@@ -96,7 +84,7 @@ func skillRow(c *ui.Context, a *state.State, s *skill.Skill, t *ui.Theme) {
 func skillsDetail(c *ui.Context, a *state.State, t *ui.Theme) {
 	if a.Skills.Selected == "" {
 		ui.Column(c).Grow(1).FillHeight().Padding(24).Center().Children(func() {
-			ui.Text(c, i18n.T("settings.skills.selectHint")).FontSize(theme.FontSize(13)).TextColor(t.TextMuted)
+			ui.Text(c, i18n.T("settings.skills.selectHint")).FontSize(theme.TextBody()).TextColor(t.TextMuted)
 		})
 		return
 	}
@@ -109,13 +97,13 @@ func skillsDetail(c *ui.Context, a *state.State, t *ui.Theme) {
 	}
 	ui.Column(c).Grow(1).FillHeight().MinWidth(0).Padding(10, 14).Gap(8).Children(func() {
 		ui.Row(c).MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, a.Skills.Selected).FontSize(theme.FontSize(15)).Bold().SingleLine().MaxWidth(420)
+			ui.Text(c, a.Skills.Selected).FontSize(theme.TextSubtitle()).Bold().SingleLine().MaxWidth(420)
 			if current != nil {
 				label := i18n.T("settings.skills.disabled")
 				if current.Enabled {
 					label = i18n.T("settings.skills.enabled")
 				}
-				ui.Text(c, label).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+				ui.Text(c, label).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 			}
 			ui.Spacer(c)
 			if current != nil {
@@ -123,16 +111,16 @@ func skillsDetail(c *ui.Context, a *state.State, t *ui.Theme) {
 				if current.Enabled {
 					toggle = i18n.T("settings.skills.disable")
 				}
-				ui.Button(c, toggle).FontSize(theme.FontSize(12)).OnClick(func() {
+				components.Button(c, t, toggle, func() {
 					a.SetSkillEnabled(current.Name, !current.Enabled)
-				})
+				}, components.WithSmall())
 			}
-			ui.Button(c, i18n.T("settings.skills.delete")).FontSize(theme.FontSize(12)).OnClick(func() {
+			components.DangerButton(c, t, i18n.T("settings.skills.delete"), func() {
 				a.OpenDeleteSkill(a.Skills.Selected)
-			})
+			}, components.WithSmall())
 		})
 		if current != nil && current.Description != "" {
-			ui.Text(c, current.Description).FontSize(theme.FontSize(13)).
+			ui.Text(c, current.Description).FontSize(theme.TextBody()).
 				TextColor(t.TextMuted).Wrap()
 		}
 		ui.Divider(c)
@@ -140,7 +128,7 @@ func skillsDetail(c *ui.Context, a *state.State, t *ui.Theme) {
 		case a.Skills.MarkdownLoading:
 			ui.Row(c).Padding(20).Center().Children(func() {
 				ui.Spinner(c)
-				ui.Text(c, i18n.T("settings.skills.markdownLoading")).FontSize(theme.FontSize(12)).TextColor(t.TextMuted)
+				ui.Text(c, i18n.T("settings.skills.markdownLoading")).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted)
 			})
 		case a.Skills.MarkdownErr != "":
 			components.ErrorText(c, a.Skills.MarkdownErr, t)
@@ -173,17 +161,17 @@ func SkillMarkdownBody(md string) string {
 func skillsStatusBar(c *ui.Context, a *state.State, t *ui.Theme) {
 	ui.Divider(c)
 	ui.Row(c).Padding(3, 10).Gap(12).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "skills").FontSize(theme.FontSize(12)).TextColor(t.TextMuted).SingleLine()
+		ui.Text(c, "skills").FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).SingleLine()
 		ui.Spacer(c)
 		if a.Skills.Err != "" {
-			ui.Text(c, a.Skills.Err).FontSize(theme.FontSize(12)).TextColor(t.Danger).SingleLine()
+			ui.Text(c, a.Skills.Err).FontSize(theme.TextBodySmall()).TextColor(t.Danger).SingleLine()
 			return
 		}
 		text := a.Skills.Notice
 		if text == "" {
 			text = i18n.T("settings.skills.ready")
 		}
-		ui.Text(c, text).FontSize(theme.FontSize(12)).TextColor(t.TextMuted).SingleLine()
+		ui.Text(c, text).FontSize(theme.TextBodySmall()).TextColor(t.TextMuted).SingleLine()
 	})
 }
 

@@ -163,13 +163,18 @@ func (a *State) SFTPSelectedPath() string {
 	return a.SFTPPathFor(e.Name)
 }
 
-// SFTPOpenSelected enters the selected directory.
+// SFTPOpenSelected enters the selected directory or opens the selected file
+// in the online editor window.
 func (a *State) SFTPOpenSelected() {
 	e := a.SFTPSelectedEntry()
-	if e == nil || !e.IsDir {
+	if e == nil {
 		return
 	}
-	a.loadSFTPDir(a.SFTP.HostID, a.SFTPPathFor(e.Name))
+	if e.IsDir {
+		a.loadSFTPDir(a.SFTP.HostID, a.SFTPPathFor(e.Name))
+		return
+	}
+	a.OpenSFTPFile(a.SFTP.HostID, a.SFTP.HostName, a.SFTPPathFor(e.Name))
 }
 
 // SFTPOpenNewFolder opens the new-folder dialog.

@@ -22,6 +22,17 @@ func (s *Service) ListSFTP(hostID, dir string) ([]sftppkg.Entry, error) {
 	return s.manager.List(context.Background(), hostID, dir)
 }
 
+// ReadSFTPFile reads a remote file up to maxBytes; a larger file returns
+// sftppkg.ErrFileTooLarge.
+func (s *Service) ReadSFTPFile(hostID, remotePath string, maxBytes int64) ([]byte, error) {
+	return s.manager.ReadFile(context.Background(), hostID, remotePath, maxBytes)
+}
+
+// WriteSFTPFile overwrites a remote file.
+func (s *Service) WriteSFTPFile(hostID, remotePath string, data []byte) error {
+	return s.manager.WriteFile(context.Background(), hostID, remotePath, data)
+}
+
 // SFTPMkdir creates a remote directory.
 func (s *Service) SFTPMkdir(hostID, dir string) error {
 	return s.manager.Mkdir(context.Background(), hostID, dir)

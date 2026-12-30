@@ -144,6 +144,7 @@ func (a *State) SetTheme(theme string) {
 	if a.applyTheme != nil {
 		a.applyTheme(theme)
 	}
+	a.invalidateEditor()
 	a.saveUIPrefs()
 }
 
@@ -153,6 +154,7 @@ func (a *State) SetScale(scale int) {
 	a.Settings.Scale = scale
 	a.Settings.ScaleIndex = ScaleIndex(scale)
 	a.Settings.UIErr = ""
+	a.invalidateEditor()
 	a.saveUIPrefs()
 }
 
@@ -166,6 +168,7 @@ func (a *State) SetLanguage(lang string) {
 	a.Settings.UIErr = ""
 	i18n.SetLanguage(i18n.Lang(lang))
 	a.syncHostFormLabels()
+	a.invalidateEditor()
 	a.saveUIPrefs()
 	if a.rebuildChrome != nil {
 		a.rebuildChrome()

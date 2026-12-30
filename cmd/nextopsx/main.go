@@ -13,6 +13,7 @@ import (
 	configstore "nextopsx/store/config"
 	"nextopsx/ui/shell"
 	"nextopsx/ui/state"
+	"nextopsx/ui/views/editor"
 )
 
 //go:embed tray/tray.png
@@ -45,6 +46,87 @@ func main() {
 	installMenu(a)
 
 	mygo.App.WhenReady(func() {
+		var editorWin *mygo.Window
+		ensureEditorWindow := func() *mygo.Window {
+			if editorWin != nil && !editorWin.IsDestroyed() {
+				return editorWin
+			}
+			eopts := mygo.WindowOptions{
+				Title:           i18n.T("editor.windowTitle"),
+				Width:           1000,
+				Height:          720,
+				MinWidth:        640,
+				MinHeight:       420,
+				StateKey:        "editor",
+				AutoHideMenuBar: true,
+				Content:         ui.View(editor.View(a)),
+			}
+			if runtime.GOOS == "linux" {
+				eopts.Frameless = true
+			}
+			w := mygo.NewWindow(eopts)
+			editorWin = w
+			if runtime.GOOS == "linux" {
+				a.SetEditorWindowControls(
+					w.Minimize,
+					func() {
+						if w.IsMaximized() {
+							w.Unmaximize()
+						} else {
+							w.Maximize()
+						}
+					},
+					func() {
+						a.Post(func() {
+							if editorWin != nil && !editorWin.IsDestroyed() {
+								editorWin.Close()
+							}
+						})
+					},
+					w.IsFullScreen,
+				)
+			}
+			w.OnClose(func(e *mygo.CloseEvent) {
+				if !a.EditorWindowCloseRequested() {
+					e.PreventDefault()
+					w.Show()
+					w.Focus()
+					w.Invalidate()
+				}
+			})
+			w.OnClosed(func() {
+				if editorWin == w {
+					editorWin = nil
+				}
+				a.Post(a.EditorWindowClosed)
+			})
+			return w
+		}
+		a.SetEditorWindowHooks(
+			func() {
+				// Defer creation/show until the current frame ends so the new
+				// window is not created inside the main window's UI build.
+				a.Post(func() {
+					w := ensureEditorWindow()
+					w.Show()
+					w.Focus()
+					w.Invalidate()
+				})
+			},
+			func() {
+				a.Post(func() {
+					if editorWin != nil && !editorWin.IsDestroyed() {
+						editorWin.Close()
+					}
+				})
+			},
+			func() {
+				if editorWin != nil && !editorWin.IsDestroyed() {
+					editorWin.Invalidate()
+				}
+			},
+		)
+
 		opts := mygo.WindowOptions{
 			Title:     "NextOpsX",
 			Width:     1200,
@@ -117,6 +199,9 @@ func main() {
 		})
 
 		win.OnClosed(func() {
+			if editorWin != nil && !editorWin.IsDestroyed() {
+				editorWin.Destroy()
+			}
 			a.Disconnect()
 			a.WaitForWrites() // 主题等短写完成后才能关闭数据库
 			b.Close()

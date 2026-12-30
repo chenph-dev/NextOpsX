@@ -4,6 +4,7 @@ package sftp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -120,6 +121,64 @@ func (m *Manager) dial(ctx context.Context, hostID string) (*sftp.Client, error)
 		return nil, fmt.Errorf("建立 SFTP: %w", err)
 	}
 	return client, nil
+}
+
+// ErrFileTooLarge is returned when a file exceeds the caller's byte limit.
+var ErrFileTooLarge = errors.New("file too large")
+
+// ReadFile reads a remote file up to maxBytes (0 means no limit) and returns
+// ErrFileTooLarge when it is larger, so huge files are not loaded into memory.
+func (m *Manager) ReadFile(ctx context.Context, hostID, remotePath string, maxBytes int64) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	c, err := m.dial(ctx, hostID)
+	if err != nil {
+		return nil, err
+	}
+	defer c.Close()
+	f, err := c.Open(remotePath)
+	if err != nil {
+		return nil, fmt.Errorf("打开 %s: %w", remotePath, err)
+	}
+	defer f.Close()
+	var r io.Reader = f
+	if maxBytes > 0 {
+		r = io.LimitReader(f, maxBytes+1)
+	}
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return nil, fmt.Errorf("读取 %s: %w", remotePath, err)
+	}
+	if maxBytes > 0 && int64(len(data)) > maxBytes {
+		return nil, ErrFileTooLarge
+	}
+	return data, nil
+}
+
+// WriteFile overwrites an existing remote file in place, preserving its
+// permissions as the server keeps them for a truncating open.
+func (m *Manager) WriteFile(ctx context.Context, hostID, remotePath string, data []byte) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	c, err := m.dial(ctx, hostID)
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	f, err := c.OpenFile(remotePath, os.O_WRONLY|os.O_TRUNC)
+	if err != nil {
+		return fmt.Errorf("打开 %s: %w", remotePath, err)
+	}
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		return fmt.Errorf("写入 %s: %w", remotePath, err)
+	}
+	if err := f.Close(); err != nil {
+		return fmt.Errorf("关闭 %s: %w", remotePath, err)
+	}
+	return nil
 }
 
 // List 列目录，返回排序后的条目。

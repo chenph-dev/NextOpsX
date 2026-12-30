@@ -55,6 +55,7 @@ type State struct {
 	ES     ESState
 	WinRM  WinRMState
 	SFTP   SFTPState
+	Editor EditorState
 
 	// Tabs lists open asset IDs in tab order. Inactive workbench states
 	// are kept per asset so switching tabs preserves their open tabs and
@@ -99,6 +100,16 @@ type State struct {
 	closeWindow       func()
 	fullScreenWindow  func() bool
 	customTitleBar    bool
+
+	editorSeq         uint64
+	editorShow        func()
+	editorCloseWin    func()
+	editorInvalidate  func()
+	editorMinimizeFn  func()
+	editorToggleMaxFn func()
+	editorCloseFn     func()
+	editorFullScreen  func() bool
+	editorCustomTitle bool
 }
 
 // LayoutState holds the workbench's auxiliary panes. The main view is chosen
@@ -255,6 +266,7 @@ func New(b *backend.Backend) (*State, error) {
 	a.Settings.LanguageIndex = i18n.LangIndex(i18n.Lang(a.Settings.Language))
 	i18n.SetLanguage(i18n.Lang(a.Settings.Language))
 	a.ensureHostConnectors()
+	a.Editor.Active = -1
 	b.SetAIEventSink(a.HandleAIEvent)
 	b.SetSFTPEventSink(a.HandleSFTPEvent)
 	return a, nil

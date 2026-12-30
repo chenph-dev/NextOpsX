@@ -5,7 +5,7 @@
 ```text
 ui/
   shell/          窗口骨架：唯一组合根（Shell、页签、布局拖拽、快捷键、协议路由）
-  views/<feature> 纯功能画面：hosts / terminal / sftp / ai / settings / db / redis / es / winrm
+  views/<feature> 纯功能画面：hosts / terminal / sftp / editor / ai / settings / db / redis / es / winrm
   state/          ViewModel：State、动作、调用 service、把结果投递回 UI 线程
   components/     跨功能复用控件：状态文本、图标按钮、终端输出、查询结果网格
   primitives/     与业务无关的渲染原语：

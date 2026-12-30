@@ -1,6 +1,7 @@
 package state
 
 import (
+	"slices"
 	"strings"
 
 	"nextopsx/i18n"
@@ -179,14 +180,15 @@ func (a *State) saveUIPrefs() {
 	}
 	a.Settings.UISaving = true
 	prefs := configstore.UISettings{
-		Theme:       a.Settings.Theme,
-		Scale:       a.Settings.Scale,
-		Language:    a.Settings.Language,
-		AIOpen:      a.Layout.AIOpen,
-		AIHeight:    int(a.AIDrawerHeight()),
-		SFTPOpen:    a.Layout.SFTPOpen,
-		SFTPWidth:   int(a.SFTPDrawerWidth()),
-		LastAssetID: a.lastAssetID,
+		Theme:          a.Settings.Theme,
+		Scale:          a.Settings.Scale,
+		Language:       a.Settings.Language,
+		AIOpen:         a.Layout.AIOpen,
+		AIHeight:       int(a.AIDrawerHeight()),
+		SFTPOpen:       a.Layout.SFTPOpen,
+		SFTPWidth:      int(a.SFTPDrawerWidth()),
+		LastAssetID:    a.lastAssetID,
+		RecentAssetIDs: slices.Clone(a.recentAssets),
 	}
 	a.writes.Add(1)
 	b := a.Backend
@@ -206,7 +208,8 @@ func (a *State) saveUIPrefs() {
 				int(a.AIDrawerHeight()) != prefs.AIHeight ||
 				a.Layout.SFTPOpen != prefs.SFTPOpen ||
 				int(a.SFTPDrawerWidth()) != prefs.SFTPWidth ||
-				a.lastAssetID != prefs.LastAssetID {
+				a.lastAssetID != prefs.LastAssetID ||
+				!slices.Equal(a.recentAssets, prefs.RecentAssetIDs) {
 				a.saveUIPrefs()
 			}
 		})

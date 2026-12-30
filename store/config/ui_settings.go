@@ -2,6 +2,7 @@ package configstore
 
 import (
 	"slices"
+	"strings"
 
 	"nextopsx/i18n"
 	"nextopsx/store"
@@ -9,15 +10,16 @@ import (
 
 // uiSettingsModel 界面偏好单行表（id=1）。
 type uiSettingsModel struct {
-	ID          int    `gorm:"column:id;primaryKey"`
-	Theme       string `gorm:"column:theme"`
-	Scale       int    `gorm:"column:scale"`
-	Language    string `gorm:"column:language"`
-	AIOpen      bool   `gorm:"column:ai_open"`
-	AIHeight    int    `gorm:"column:ai_height"`
-	SFTPOpen    bool   `gorm:"column:sftp_open"`
-	SFTPWidth   int    `gorm:"column:sftp_width"`
-	LastAssetID string `gorm:"column:last_asset_id"`
+	ID           int    `gorm:"column:id;primaryKey"`
+	Theme        string `gorm:"column:theme"`
+	Scale        int    `gorm:"column:scale"`
+	Language     string `gorm:"column:language"`
+	AIOpen       bool   `gorm:"column:ai_open"`
+	AIHeight     int    `gorm:"column:ai_height"`
+	SFTPOpen     bool   `gorm:"column:sftp_open"`
+	SFTPWidth    int    `gorm:"column:sftp_width"`
+	LastAssetID  string `gorm:"column:last_asset_id"`
+	RecentAssets string `gorm:"column:recent_assets"`
 }
 
 func (uiSettingsModel) TableName() string { return "ui_settings" }
@@ -103,14 +105,15 @@ func NormalizeLanguage(lang string) string {
 // Scale 是界面缩放百分比；Language: "zh-CN" | "en-US"；其余字段保存
 // 工作台抽屉的开合与尺寸。
 type UISettings struct {
-	Theme       string `json:"theme"`
-	Scale       int    `json:"scale"`
-	Language    string `json:"language"`
-	AIOpen      bool   `json:"aiOpen"`
-	AIHeight    int    `json:"aiHeight"`
-	SFTPOpen    bool   `json:"sftpOpen"`
-	SFTPWidth   int    `json:"sftpWidth"`
-	LastAssetID string `json:"lastAssetId"`
+	Theme          string   `json:"theme"`
+	Scale          int      `json:"scale"`
+	Language       string   `json:"language"`
+	AIOpen         bool     `json:"aiOpen"`
+	AIHeight       int      `json:"aiHeight"`
+	SFTPOpen       bool     `json:"sftpOpen"`
+	SFTPWidth      int      `json:"sftpWidth"`
+	LastAssetID    string   `json:"lastAssetId"`
+	RecentAssetIDs []string `json:"recentAssetIds"`
 }
 
 // UISettingsStore 提供界面偏好读写。
@@ -137,14 +140,15 @@ func (s *UISettingsStore) GetUISettings() (UISettings, error) {
 		}, nil
 	}
 	return UISettings{
-		Theme:       NormalizeTheme(m.Theme),
-		Scale:       NormalizeScale(m.Scale),
-		Language:    NormalizeLanguage(m.Language),
-		AIOpen:      m.AIOpen,
-		AIHeight:    NormalizeAIHeight(m.AIHeight),
-		SFTPOpen:    m.SFTPOpen,
-		SFTPWidth:   NormalizeSFTPWidth(m.SFTPWidth),
-		LastAssetID: m.LastAssetID,
+		Theme:          NormalizeTheme(m.Theme),
+		Scale:          NormalizeScale(m.Scale),
+		Language:       NormalizeLanguage(m.Language),
+		AIOpen:         m.AIOpen,
+		AIHeight:       NormalizeAIHeight(m.AIHeight),
+		SFTPOpen:       m.SFTPOpen,
+		SFTPWidth:      NormalizeSFTPWidth(m.SFTPWidth),
+		LastAssetID:    m.LastAssetID,
+		RecentAssetIDs: splitList(m.RecentAssets),
 	}, nil
 }
 
@@ -155,6 +159,7 @@ func (s *UISettingsStore) SaveUISettings(u UISettings) error {
 		Language: NormalizeLanguage(u.Language),
 		AIOpen:   u.AIOpen, AIHeight: NormalizeAIHeight(u.AIHeight),
 		SFTPOpen: u.SFTPOpen, SFTPWidth: NormalizeSFTPWidth(u.SFTPWidth),
-		LastAssetID: u.LastAssetID,
+		LastAssetID:  u.LastAssetID,
+		RecentAssets: strings.Join(u.RecentAssetIDs, ","),
 	}).Error
 }

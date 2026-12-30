@@ -7,18 +7,33 @@ import (
 	hoststore "nextopsx/store/hosts"
 	"nextopsx/ui/assets"
 	"nextopsx/ui/state"
+	"nextopsx/ui/theme"
 )
 
-// Tree builds the folder/host tree and reports selection.
+// Tree builds the folder/host tree and reports selection. While a search is
+// active the tree shows matching nodes, with folders expanded so matches stay
+// visible.
 func Tree(c *ui.Context, a *state.State) {
+	filtered := a.FilteredAssetIDs()
+	searching := a.AssetSearchActive()
 	ui.Tree(c, func() {
-		buildNodes(c, a, a.Roots)
+		if !buildNodes(c, a, a.Roots, filtered, searching) && searching {
+			ui.Row(c).Padding(10, 12).Children(func() {
+				ui.Text(c, i18n.T("hosts.search.empty")).FontSize(theme.TextBodySmall()).
+					TextColor(c.Theme().TextMuted)
+			})
+		}
 	})
 }
 
-func buildNodes(c *ui.Context, a *state.State, nodes []hoststore.TreeNode) {
+func buildNodes(c *ui.Context, a *state.State, nodes []hoststore.TreeNode, filtered map[string]bool, searching bool) bool {
+	shown := false
 	for i := range nodes {
 		n := &nodes[i]
+		if searching && !filtered[n.ID] {
+			continue
+		}
+		shown = true
 		isFolder := n.NodeType == "folder"
 		label := n.Name
 
@@ -27,8 +42,13 @@ func buildNodes(c *ui.Context, a *state.State, nodes []hoststore.TreeNode) {
 		// icon leads the node name.
 		var item ui.Element
 		if isFolder {
-			item = ui.TreeItem(c, "", a.Open[n.ID], func() {
-				buildNodes(c, a, n.Children)
+			open := a.Open[n.ID]
+			if searching {
+				expanded := true
+				open = &expanded
+			}
+			item = ui.TreeItem(c, "", open, func() {
+				buildNodes(c, a, n.Children, filtered, searching)
 			})
 		} else {
 			item = ui.TreeItem(c, "", nil, nil)
@@ -52,6 +72,7 @@ func buildNodes(c *ui.Context, a *state.State, nodes []hoststore.TreeNode) {
 			a.Select(n)
 		}
 	}
+	return shown
 }
 
 func hostTreeIcon(c *ui.Context, n *hoststore.TreeNode) {

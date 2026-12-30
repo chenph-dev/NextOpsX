@@ -9,6 +9,9 @@ var (
 		"hosts.tooltip.protocol": "协议：%s",
 		"hosts.root":             "根目录",
 		"hosts.unknown":          "未知资产",
+		"hosts.recent.title":     "最近使用",
+		"hosts.recent.empty":     "暂无最近使用",
+		"hosts.search.empty":     "没有匹配的资产",
 
 		// Tree context menus.
 		"hosts.menu.newAssetHere":    "在此新建资产",
@@ -132,6 +135,9 @@ var (
 		"hosts.tooltip.protocol": "Protocol: %s",
 		"hosts.root":             "Root",
 		"hosts.unknown":          "Unknown asset",
+		"hosts.recent.title":     "Recent",
+		"hosts.recent.empty":     "No recent assets",
+		"hosts.search.empty":     "No matching assets",
 
 		// Tree context menus.
 		"hosts.menu.newAssetHere":    "New asset here",

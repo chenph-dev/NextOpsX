@@ -24,21 +24,23 @@ func Dialogs(c *ui.Context, a *state.State) {
 func hostFormDialog(c *ui.Context, a *state.State) {
 	f := &a.Hosts.Form
 	if f.IsFolder {
-		ui.Modal(c, &f.Open, func() {
-			t := c.Theme()
-			ui.Column(c).Width(620).Padding(20).Gap(12).Children(func() {
-				hostFormHeader(c, a, t, f)
-				formRow(c, t, i18n.T("hosts.form.name"), func() {
-					c.Key("host-form-name")
-					ui.TextInput(c, &f.Name).Grow(1).Label(i18n.T("hosts.form.name")).
-						Placeholder(i18n.T("hosts.form.namePlaceholder"))
-				})
-				if f.Err != "" {
-					ui.Text(c, f.Err).FontSize(theme.TextBody()).TextColor(t.Danger).Wrap()
-				}
-				ui.Divider(c)
-				formFooter(c, a, t, f, false, a.CloseHostForm)
+		components.Modal(c, &f.Open, 420, func(t *ui.Theme) {
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+				components.DialogTitle(c, t, i18n.T("hosts.form.title.newFolder"))
+				ui.Text(c, i18n.Tf("hosts.form.location", a.HostFormParentLabel())).
+					FontSize(theme.TextSmall()).TextColor(t.TextMuted)
 			})
+			formRow(c, t, i18n.T("hosts.form.name"), func() {
+				c.Key("host-form-name")
+				ui.TextInput(c, &f.Name).Grow(1).Label(i18n.T("hosts.form.name")).
+					Placeholder(i18n.T("hosts.form.namePlaceholder"))
+			})
+			if f.Err != "" {
+				components.ErrorText(c, f.Err, t)
+			}
+			components.DialogActions(c, t,
+				i18n.T("hosts.form.cancel"), a.CloseHostForm,
+				i18n.T("hosts.form.save"), a.SaveHostForm, f.Busy)
 		})
 		return
 	}

@@ -66,6 +66,10 @@ type HostForm struct {
 // HostsState holds asset dialogs and the connector catalog.
 type HostsState struct {
 	Connectors []*connector.Connector
+	// Search filters the asset tree by name, address, user or protocol.
+	Search string
+	// RecentOpen shows the recent-assets popover in the sidebar header.
+	RecentOpen bool
 
 	Form HostForm
 	Err  string

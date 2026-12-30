@@ -36,10 +36,11 @@ type Updater interface {
 type State struct {
 	Backend *backend.Backend
 
-	Roots       []hoststore.TreeNode
-	Open        map[string]*bool
-	Selected    *hoststore.TreeNode
-	lastAssetID string
+	Roots        []hoststore.TreeNode
+	Open         map[string]*bool
+	Selected     *hoststore.TreeNode
+	lastAssetID  string
+	recentAssets []string
 
 	// View is the window's top-level view: assets or settings.
 	View     MainView
@@ -237,6 +238,7 @@ func New(b *backend.Backend) (*State, error) {
 		a.SetAIDrawerHeight(float32(ui.AIHeight))
 		a.SetSFTPDrawerWidth(float32(ui.SFTPWidth))
 		a.lastAssetID = ui.LastAssetID
+		a.recentAssets = append([]string(nil), ui.RecentAssetIDs...)
 	} else {
 		a.Settings.UIErr = i18n.Tf("app.readUISettingsFailed", err.Error())
 	}
@@ -382,7 +384,14 @@ func (a *State) Select(n *hoststore.TreeNode) {
 		if a.IsSSHProtocol(n.Protocol) {
 			a.activateExistingSession(n.ID)
 		}
-		a.rememberAsset(n.ID)
+		changed := a.rememberRecentAsset(n)
+		if n.ID != a.lastAssetID {
+			a.lastAssetID = n.ID
+			changed = true
+		}
+		if changed {
+			a.saveUIPrefs()
+		}
 	}
 }
 
@@ -406,6 +415,7 @@ func (a *State) OpenAsset(n *hoststore.TreeNode) {
 	if n == nil || n.NodeType != "host" {
 		return
 	}
+	a.touchRecentAsset(n)
 	switch {
 	case a.IsSSHProtocol(n.Protocol):
 		s := a.SessionFor(n.ID)

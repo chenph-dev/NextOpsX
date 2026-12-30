@@ -100,8 +100,27 @@ func shellBody(c *ui.Context, a *state.State) {
 				ui.Text(c, i18n.T("shell.assets")).FontSize(theme.TextTitle()).Bold()
 				ui.Text(c, fmt.Sprintf("%d", hosts.Count(a.Roots))).TextColor(t.TextMuted)
 				ui.Spacer(c)
-				ui.Button(c, i18n.T("shell.newAsset")).FontSize(theme.TextBodySmall()).OnClick(a.OpenNewHostForm)
-				ui.Button(c, i18n.T("shell.newFolder")).FontSize(theme.TextBodySmall()).OnClick(a.OpenNewFolderForm)
+				components.IconButtonWith(c, t, "plus", i18n.T("hosts.form.title.new"),
+					components.IconButtonOptions{}, a.OpenNewHostForm)
+				components.IconButtonWith(c, t, "folder-plus", i18n.T("hosts.form.title.newFolder"),
+					components.IconButtonOptions{}, a.OpenNewFolderForm)
+				recent := components.IconButtonWith(c, t, "clock", i18n.T("hosts.recent.title"),
+					components.IconButtonOptions{Disabled: len(a.RecentAssets()) == 0},
+					func() { a.Hosts.RecentOpen = !a.Hosts.RecentOpen })
+				ui.Popover(c, recent, &a.Hosts.RecentOpen, func() {
+					hosts.RecentPopover(c, a)
+				})
+			})
+			ui.Row(c).Padding(4, 10).Gap(4).AlignItems(ui.Center).Children(func() {
+				c.Key("host-search")
+				ui.TextInput(c, &a.Hosts.Search).Grow(1).
+					Label(i18n.T("shell.search.label")).
+					Placeholder(i18n.T("shell.search.placeholder"))
+				if a.Hosts.Search != "" {
+					components.IconButtonWith(c, t, "close", i18n.T("shell.search.clear"),
+						components.IconButtonOptions{Style: components.IconButtonCompact},
+						a.ClearAssetSearch)
+				}
 			})
 			tree := ui.Scroll(c).Grow(1)
 			tree.ContextMenu(func(m *ui.Menu) {

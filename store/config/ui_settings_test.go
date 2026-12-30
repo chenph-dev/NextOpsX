@@ -30,7 +30,8 @@ func TestUISettings_DefaultAndSave(t *testing.T) {
 	if err := s.SaveUISettings(UISettings{
 		Theme: "dark", Scale: 125, Language: "en-US",
 		AIOpen: true, AIHeight: 380, SFTPOpen: true, SFTPWidth: 400,
-		LastAssetID: "h1",
+		LastAssetID:    "h1",
+		RecentAssetIDs: []string{"h2", "h1"},
 	}); err != nil {
 		t.Fatalf("SaveUISettings: %v", err)
 	}
@@ -41,6 +42,9 @@ func TestUISettings_DefaultAndSave(t *testing.T) {
 	if !got.AIOpen || got.AIHeight != 380 || !got.SFTPOpen || got.SFTPWidth != 400 ||
 		got.LastAssetID != "h1" {
 		t.Fatalf("抽屉回读 = %+v", got)
+	}
+	if len(got.RecentAssetIDs) != 2 || got.RecentAssetIDs[0] != "h2" || got.RecentAssetIDs[1] != "h1" {
+		t.Fatalf("最近使用回读 = %+v", got.RecentAssetIDs)
 	}
 
 	// 非法值回落到默认或边界。

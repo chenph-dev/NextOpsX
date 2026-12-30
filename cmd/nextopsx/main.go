@@ -86,6 +86,9 @@ func main() {
 					w.IsFullScreen,
 				)
 			}
+			w.OnFocus(func() {
+				a.Post(a.EditorCheckRemoteChanges)
+			})
 			w.OnClose(func(e *mygo.CloseEvent) {
 				if !a.EditorWindowCloseRequested() {
 					e.PreventDefault()

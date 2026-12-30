@@ -93,3 +93,49 @@ func TestEditorViewTitleBarControls(t *testing.T) {
 		t.Fatalf("controls = %d/%d/%d", min, max, closed)
 	}
 }
+
+func TestEditorViewRemoteChangedBanner(t *testing.T) {
+	a := editorViewState()
+	a.Editor.Files[0].RemoteChanged = true
+	tt := ui.NewTester(editor.View(a), 900, 600)
+	for _, want := range []string{"远端文件已变更", "重新加载", "app.conf !"} {
+		if !tt.HasText(want) {
+			t.Fatalf("missing %q in %q", want, tt.Texts())
+		}
+	}
+	a.Editor.Files[0].RemoteChanged = false
+	a.Editor.Files[0].RemoteMissing = true
+	tt.Frame()
+	if !tt.HasText("远端文件已删除") {
+		t.Fatalf("missing remote deleted banner: %q", tt.Texts())
+	}
+}
+
+func TestEditorViewConflictDialogs(t *testing.T) {
+	a := editorViewState()
+	a.Editor.ConflictOpen = true
+	a.Editor.ConflictKey = a.Editor.Files[0].Key
+	a.Editor.ConflictKind = "changed"
+	tt := ui.NewTester(editor.View(a), 900, 600)
+	for _, want := range []string{"远端文件已变更", "仍然覆盖保存", "重新加载远端", "取消"} {
+		if !tt.HasText(want) {
+			t.Fatalf("changed conflict missing %q: %q", want, tt.Texts())
+		}
+	}
+	a.Editor.ConflictKind = "deleted"
+	tt.Frame()
+	for _, want := range []string{"远端文件已删除", "是否重新创建并保存"} {
+		if !tt.HasText(want) {
+			t.Fatalf("deleted conflict missing %q: %q", want, tt.Texts())
+		}
+	}
+	a.Editor.ConflictOpen = false
+	a.Editor.ReloadOpen = true
+	a.Editor.ReloadKey = a.Editor.Files[0].Key
+	tt.Frame()
+	for _, want := range []string{"重新加载远端文件", "丢弃本地未保存的修改"} {
+		if !tt.HasText(want) {
+			t.Fatalf("reload dialog missing %q: %q", want, tt.Texts())
+		}
+	}
+}

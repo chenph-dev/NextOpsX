@@ -29,6 +29,8 @@ func View(a *state.State) func(*ui.Context) {
 		}
 		closeTabDialog(c, a)
 		closeWindowDialog(c, a)
+		conflictDialog(c, a)
+		reloadDialog(c, a)
 	}
 }
 
@@ -103,6 +105,9 @@ func fileTab(c *ui.Context, a *state.State, f *state.EditorFile, index int, t *u
 			if f.Dirty() {
 				label += " ●"
 			}
+			if f.RemoteChanged || f.RemoteMissing {
+				label += " !"
+			}
 			text := ui.Text(c, label).FontSize(theme.TextBodySmall()).SingleLine().MaxWidth(180)
 			if active {
 				text.Bold()
@@ -122,6 +127,16 @@ func renderActiveFile(c *ui.Context, a *state.State, f *state.EditorFile, t *ui.
 		ui.Row(c).Padding(4, 10).Gap(8).AlignItems(ui.Center).Shrink(0).Children(func() {
 			ui.Text(c, f.HostName+":"+f.Path).Font("monospace").FontSize(theme.TextSmall()).
 				TextColor(t.TextMuted).Grow(1).MinWidth(0).SingleLine().Tooltip(f.Path)
+			switch {
+			case f.RemoteMissing:
+				ui.Text(c, i18n.T("editor.remote.missing")).FontSize(theme.TextSmall()).
+					TextColor(t.Danger).SingleLine()
+			case f.RemoteChanged:
+				ui.Text(c, i18n.T("editor.remote.changed")).FontSize(theme.TextSmall()).
+					TextColor(t.Warning).SingleLine()
+				components.Button(c, t, i18n.T("editor.action.reload"),
+					func() { a.EditorRequestReload(key) }, components.WithSmall())
+			}
 			if f.ReadOnly {
 				ui.Text(c, i18n.T("editor.readOnly")).FontSize(theme.TextCaption()).
 					TextColor(t.Warning)
@@ -201,6 +216,44 @@ func closeWindowDialog(c *ui.Context, a *state.State) {
 		ui.Row(c).Justify(ui.End).Gap(8).Children(func() {
 			components.Button(c, t, i18n.T("editor.closeWindow.cancel"), a.EditorCancelCloseWindow)
 			components.DangerButton(c, t, i18n.T("editor.closeWindow.discard"), a.EditorDiscardCloseWindow)
+		})
+	})
+}
+
+func conflictDialog(c *ui.Context, a *state.State) {
+	if !a.Editor.ConflictOpen {
+		return
+	}
+	name := ""
+	if f := a.EditorFileByKey(a.Editor.ConflictKey); f != nil {
+		name = f.Name
+	}
+	deleted := a.Editor.ConflictKind == "deleted"
+	titleKey, messageKey := "editor.conflict.changedTitle", "editor.conflict.changedMessage"
+	if deleted {
+		titleKey, messageKey = "editor.conflict.deletedTitle", "editor.conflict.deletedMessage"
+	}
+	components.Modal(c, &a.Editor.ConflictOpen, 440, func(t *ui.Theme) {
+		components.DialogTitle(c, t, i18n.T(titleKey))
+		ui.Text(c, i18n.Tf(messageKey, name)).FontSize(theme.TextBody()).Wrap()
+		ui.Row(c).Justify(ui.End).Gap(8).Children(func() {
+			components.Button(c, t, i18n.T("editor.conflict.cancel"), a.EditorCancelConflict)
+			components.Button(c, t, i18n.T("editor.conflict.reload"), a.EditorReloadConflict)
+			components.DangerButton(c, t, i18n.T("editor.conflict.overwrite"), a.EditorOverwriteConflict)
+		})
+	})
+}
+
+func reloadDialog(c *ui.Context, a *state.State) {
+	if !a.Editor.ReloadOpen {
+		return
+	}
+	components.Modal(c, &a.Editor.ReloadOpen, 400, func(t *ui.Theme) {
+		components.DialogTitle(c, t, i18n.T("editor.reload.title"))
+		ui.Text(c, i18n.T("editor.reload.message")).FontSize(theme.TextBody()).Wrap()
+		ui.Row(c).Justify(ui.End).Gap(8).Children(func() {
+			components.Button(c, t, i18n.T("editor.reload.cancel"), a.EditorCancelReload)
+			components.PrimaryButton(c, t, i18n.T("editor.reload.confirm"), a.EditorConfirmReload)
 		})
 	})
 }

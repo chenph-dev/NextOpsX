@@ -126,59 +126,119 @@ func (m *Manager) dial(ctx context.Context, hostID string) (*sftp.Client, error)
 // ErrFileTooLarge is returned when a file exceeds the caller's byte limit.
 var ErrFileTooLarge = errors.New("file too large")
 
-// ReadFile reads a remote file up to maxBytes (0 means no limit) and returns
-// ErrFileTooLarge when it is larger, so huge files are not loaded into memory.
-func (m *Manager) ReadFile(ctx context.Context, hostID, remotePath string, maxBytes int64) ([]byte, error) {
+// ErrFileNotFound is returned when the remote file does not exist.
+var ErrFileNotFound = errors.New("file not found")
+
+// FileMeta is the remote file metadata used for change detection.
+type FileMeta struct {
+	Size    int64
+	ModTime int64
+	Mode    string
+}
+
+func fileMeta(info os.FileInfo) FileMeta {
+	return FileMeta{Size: info.Size(), ModTime: info.ModTime().Unix(), Mode: info.Mode().String()}
+}
+
+func remoteNotFound(err error) bool {
+	if errors.Is(err, os.ErrNotExist) {
+		return true
+	}
+	var se *sftp.StatusError
+	return errors.As(err, &se) && se.FxCode() == sftp.ErrSSHFxNoSuchFile
+}
+
+// StatFile returns a remote file's metadata.
+func (m *Manager) StatFile(ctx context.Context, hostID, remotePath string) (FileMeta, error) {
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return FileMeta{}, err
 	}
 	c, err := m.dial(ctx, hostID)
 	if err != nil {
-		return nil, err
+		return FileMeta{}, err
+	}
+	defer c.Close()
+	info, err := c.Stat(remotePath)
+	if err != nil {
+		if remoteNotFound(err) {
+			return FileMeta{}, fmt.Errorf("%w: %s", ErrFileNotFound, remotePath)
+		}
+		return FileMeta{}, fmt.Errorf("stat %s: %w", remotePath, err)
+	}
+	return fileMeta(info), nil
+}
+
+// ReadFile reads a remote file up to maxBytes (0 means no limit) and returns
+// ErrFileTooLarge when it is larger, so huge files are not loaded into memory.
+// It also returns the metadata of the opened file for change detection.
+func (m *Manager) ReadFile(ctx context.Context, hostID, remotePath string, maxBytes int64) ([]byte, FileMeta, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, FileMeta{}, err
+	}
+	c, err := m.dial(ctx, hostID)
+	if err != nil {
+		return nil, FileMeta{}, err
 	}
 	defer c.Close()
 	f, err := c.Open(remotePath)
 	if err != nil {
-		return nil, fmt.Errorf("打开 %s: %w", remotePath, err)
+		if remoteNotFound(err) {
+			return nil, FileMeta{}, fmt.Errorf("%w: %s", ErrFileNotFound, remotePath)
+		}
+		return nil, FileMeta{}, fmt.Errorf("打开 %s: %w", remotePath, err)
 	}
 	defer f.Close()
+	info, statErr := f.Stat()
 	var r io.Reader = f
 	if maxBytes > 0 {
 		r = io.LimitReader(f, maxBytes+1)
 	}
 	data, err := io.ReadAll(r)
 	if err != nil {
-		return nil, fmt.Errorf("读取 %s: %w", remotePath, err)
+		return nil, FileMeta{}, fmt.Errorf("读取 %s: %w", remotePath, err)
 	}
 	if maxBytes > 0 && int64(len(data)) > maxBytes {
-		return nil, ErrFileTooLarge
+		return nil, FileMeta{}, ErrFileTooLarge
 	}
-	return data, nil
+	var meta FileMeta
+	if statErr == nil {
+		meta = fileMeta(info)
+	}
+	return data, meta, nil
 }
 
-// WriteFile overwrites an existing remote file in place, preserving its
-// permissions as the server keeps them for a truncating open.
-func (m *Manager) WriteFile(ctx context.Context, hostID, remotePath string, data []byte) error {
+// WriteFile overwrites an existing remote file in place (or creates it when
+// create is true), preserving its permissions where the server keeps them for
+// a truncating open. It returns the metadata after writing.
+func (m *Manager) WriteFile(ctx context.Context, hostID, remotePath string, data []byte, create bool) (FileMeta, error) {
 	if err := ctx.Err(); err != nil {
-		return err
+		return FileMeta{}, err
 	}
 	c, err := m.dial(ctx, hostID)
 	if err != nil {
-		return err
+		return FileMeta{}, err
 	}
 	defer c.Close()
-	f, err := c.OpenFile(remotePath, os.O_WRONLY|os.O_TRUNC)
+	flags := os.O_WRONLY | os.O_TRUNC
+	if create {
+		flags |= os.O_CREATE
+	}
+	f, err := c.OpenFile(remotePath, flags)
 	if err != nil {
-		return fmt.Errorf("打开 %s: %w", remotePath, err)
+		return FileMeta{}, fmt.Errorf("打开 %s: %w", remotePath, err)
 	}
 	if _, err := f.Write(data); err != nil {
 		f.Close()
-		return fmt.Errorf("写入 %s: %w", remotePath, err)
+		return FileMeta{}, fmt.Errorf("写入 %s: %w", remotePath, err)
+	}
+	meta := FileMeta{}
+	if info, err := f.Stat(); err == nil {
+		meta = fileMeta(info)
 	}
 	if err := f.Close(); err != nil {
-		return fmt.Errorf("关闭 %s: %w", remotePath, err)
+		return FileMeta{}, fmt.Errorf("关闭 %s: %w", remotePath, err)
 	}
-	return nil
+	return meta, nil
 }
 
 // List 列目录，返回排序后的条目。

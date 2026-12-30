@@ -102,6 +102,7 @@ type State struct {
 	customTitleBar    bool
 
 	editorSeq         uint64
+	sftpFiles         sftpFileClient
 	editorShow        func()
 	editorCloseWin    func()
 	editorInvalidate  func()

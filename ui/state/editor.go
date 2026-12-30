@@ -15,6 +15,14 @@ import (
 // maxEditorFileBytes caps files opened in the online editor (2 MiB).
 const maxEditorFileBytes int64 = 2 << 20
 
+// sftpFileClient is the SFTP file API the editor needs; tests substitute a
+// fake without a real SSH server.
+type sftpFileClient interface {
+	ReadSFTPFile(hostID, remotePath string, maxBytes int64) ([]byte, sftppkg.FileMeta, error)
+	StatSFTPFile(hostID, remotePath string) (sftppkg.FileMeta, error)
+	WriteSFTPFile(hostID, remotePath string, data []byte, create bool) (sftppkg.FileMeta, error)
+}
+
 // EditorState holds the online editor window's open files and dialogs.
 type EditorState struct {
 	Files  []EditorFile
@@ -23,6 +31,14 @@ type EditorState struct {
 	CloseTabOpen    bool
 	CloseTabKey     string
 	CloseWindowOpen bool
+
+	ConflictOpen       bool
+	ConflictKey        string
+	ConflictKind       string // "changed" | "deleted"
+	ConflictCloseAfter bool
+
+	ReloadOpen bool
+	ReloadKey  string
 }
 
 // EditorFile is one remote file open in the online editor.
@@ -40,6 +56,12 @@ type EditorFile struct {
 	Err      string
 	Notice   string
 
+	// Baseline remote metadata for change detection.
+	RemoteSize    int64
+	RemoteModTime int64
+	RemoteChanged bool
+	RemoteMissing bool
+
 	seq uint64
 }
 
@@ -55,6 +77,16 @@ func isEditableText(data []byte) bool {
 
 func editorKey(hostID, remotePath string) string {
 	return hostID + "\x00" + remotePath
+}
+
+func (a *State) editorFiles() sftpFileClient {
+	if a.sftpFiles != nil {
+		return a.sftpFiles
+	}
+	if a.Backend != nil {
+		return a.Backend.SFTP
+	}
+	return nil
 }
 
 // EditorActiveFile returns the active file, or nil.
@@ -118,12 +150,44 @@ func (a *State) OpenSFTPFile(hostID, hostName, remotePath string) {
 	a.editorLoad(key)
 }
 
-// EditorReloadFile reloads a file from the remote host.
+// EditorReloadFile reloads a file from the remote host, discarding local edits.
 func (a *State) EditorReloadFile(key string) {
 	if f := a.EditorFileByKey(key); f == nil {
 		return
 	}
 	a.editorLoad(key)
+}
+
+// EditorRequestReload asks before reloading a dirty file.
+func (a *State) EditorRequestReload(key string) {
+	f := a.EditorFileByKey(key)
+	if f == nil {
+		return
+	}
+	if f.Dirty() {
+		a.Editor.ReloadOpen = true
+		a.Editor.ReloadKey = key
+		a.editorChanged()
+		return
+	}
+	a.editorLoad(key)
+}
+
+// EditorCancelReload dismisses the reload confirmation.
+func (a *State) EditorCancelReload() {
+	a.Editor.ReloadOpen = false
+	a.Editor.ReloadKey = ""
+	a.editorChanged()
+}
+
+// EditorConfirmReload reloads the file, discarding unsaved edits.
+func (a *State) EditorConfirmReload() {
+	key := a.Editor.ReloadKey
+	a.Editor.ReloadOpen = false
+	a.Editor.ReloadKey = ""
+	if key != "" {
+		a.editorLoad(key)
+	}
 }
 
 func (a *State) editorLoad(key string) {
@@ -135,21 +199,23 @@ func (a *State) editorLoad(key string) {
 	f.Err = ""
 	f.Notice = ""
 	f.ReadOnly = false
+	f.RemoteChanged = false
+	f.RemoteMissing = false
 	f.Editor = nil
 	a.editorSeq++
 	f.seq = a.editorSeq
 	seq := f.seq
 	hostID, remotePath, name := f.HostID, f.Path, f.Name
 	a.editorChanged()
-	b := a.Backend
-	if b == nil {
+	client := a.editorFiles()
+	if client == nil {
 		f.Loading = false
 		f.Err = i18n.T("editor.error.backendNotReady")
 		a.editorChanged()
 		return
 	}
 	go func() {
-		data, err := b.SFTP.ReadSFTPFile(hostID, remotePath, maxEditorFileBytes)
+		data, meta, err := client.ReadSFTPFile(hostID, remotePath, maxEditorFileBytes)
 		a.Post(func() {
 			f := a.EditorFileByKey(key)
 			if f == nil || f.seq != seq {
@@ -170,6 +236,10 @@ func (a *State) editorLoad(key string) {
 				f.ReadOnly = true
 				return
 			}
+			f.RemoteSize = meta.Size
+			f.RemoteModTime = meta.ModTime
+			f.RemoteChanged = false
+			f.RemoteMissing = false
 			buf := editor.NewBuffer(string(data))
 			if lang := editor.LanguageFor(name); lang != nil {
 				buf.SetLanguage(lang)
@@ -182,13 +252,49 @@ func (a *State) editorLoad(key string) {
 	}()
 }
 
-// EditorSetActive switches the active editor tab.
+// EditorSetActive switches the active editor tab and checks it for remote
+// changes.
 func (a *State) EditorSetActive(i int) {
 	if i < 0 || i >= len(a.Editor.Files) {
 		return
 	}
 	a.Editor.Active = i
 	a.editorChanged()
+	a.EditorCheckRemoteChanges()
+}
+
+// EditorCheckRemoteChanges stats the active file and flags remote edits
+// without overwriting or reloading local content.
+func (a *State) EditorCheckRemoteChanges() {
+	f := a.EditorActiveFile()
+	if f == nil || f.Loading || f.Saving || f.Editor == nil {
+		return
+	}
+	client := a.editorFiles()
+	if client == nil {
+		return
+	}
+	key, hostID, remotePath := f.Key, f.HostID, f.Path
+	seq, baseSize, baseMod := f.seq, f.RemoteSize, f.RemoteModTime
+	go func() {
+		meta, err := client.StatSFTPFile(hostID, remotePath)
+		a.Post(func() {
+			f := a.EditorFileByKey(key)
+			if f == nil || f.seq != seq {
+				return
+			}
+			defer a.editorChanged()
+			if err != nil {
+				if errors.Is(err, sftppkg.ErrFileNotFound) {
+					f.RemoteMissing = true
+					f.RemoteChanged = false
+				}
+				return
+			}
+			f.RemoteMissing = false
+			f.RemoteChanged = meta.Size != baseSize || meta.ModTime != baseMod
+		})
+	}()
 }
 
 // EditorSaveActive saves the active file.
@@ -200,8 +306,9 @@ func (a *State) EditorSaveActive() {
 	a.EditorSaveFile(f.Key, false)
 }
 
-// EditorSaveFile writes a file back to the remote host. When closeAfter is
-// true the tab closes once the save succeeds and no newer edits appeared.
+// EditorSaveFile checks the remote file for changes, then writes it back.
+// When closeAfter is true the tab closes once the save succeeds and no newer
+// edits appeared.
 func (a *State) EditorSaveFile(key string, closeAfter bool) {
 	f := a.EditorFileByKey(key)
 	if f == nil || f.Loading || f.Saving || f.ReadOnly || f.Editor == nil || f.Editor.Buffer == nil {
@@ -214,13 +321,168 @@ func (a *State) EditorSaveFile(key string, closeAfter bool) {
 		}
 		return
 	}
-	var out bytes.Buffer
-	if _, err := buf.WriteTo(&out); err != nil {
+	content, version, err := snapshotBuffer(buf)
+	if err != nil {
 		f.Err = i18n.Tf("editor.error.save", err.Error())
+		a.editorChanged()
 		return
 	}
-	content := out.Bytes()
-	version := buf.Version()
+	client := a.editorFiles()
+	if client == nil {
+		f.Err = i18n.T("editor.error.backendNotReady")
+		a.editorChanged()
+		return
+	}
+	hostID, remotePath := f.HostID, f.Path
+	baseSize, baseMod := f.RemoteSize, f.RemoteModTime
+	a.editorSeq++
+	f.seq = a.editorSeq
+	seq := f.seq
+	f.Saving = true
+	f.Err = ""
+	f.Notice = ""
+	a.editorChanged()
+	go func() {
+		meta, statErr := client.StatSFTPFile(hostID, remotePath)
+		if statErr != nil {
+			a.Post(func() {
+				f := a.EditorFileByKey(key)
+				if f == nil || f.seq != seq {
+					return
+				}
+				defer a.editorChanged()
+				f.Saving = false
+				if errors.Is(statErr, sftppkg.ErrFileNotFound) {
+					a.openEditorConflict(key, "deleted", closeAfter)
+					return
+				}
+				f.Err = i18n.Tf("editor.error.save", statErr.Error())
+			})
+			return
+		}
+		if meta.Size != baseSize || meta.ModTime != baseMod {
+			a.Post(func() {
+				f := a.EditorFileByKey(key)
+				if f == nil || f.seq != seq {
+					return
+				}
+				defer a.editorChanged()
+				f.Saving = false
+				f.RemoteChanged = true
+				a.openEditorConflict(key, "changed", closeAfter)
+			})
+			return
+		}
+		newMeta, writeErr := client.WriteSFTPFile(hostID, remotePath, content, false)
+		a.Post(func() {
+			f := a.EditorFileByKey(key)
+			if f == nil || f.seq != seq {
+				return
+			}
+			defer a.editorChanged()
+			f.Saving = false
+			if writeErr != nil {
+				f.Err = i18n.Tf("editor.error.save", writeErr.Error())
+				return
+			}
+			a.finishEditorSave(f, newMeta, version, closeAfter)
+		})
+	}()
+}
+
+func snapshotBuffer(buf *editor.Buffer) ([]byte, uint64, error) {
+	var out bytes.Buffer
+	if _, err := buf.WriteTo(&out); err != nil {
+		return nil, 0, err
+	}
+	return out.Bytes(), buf.Version(), nil
+}
+
+func (a *State) openEditorConflict(key, kind string, closeAfter bool) {
+	a.Editor.ConflictOpen = true
+	a.Editor.ConflictKey = key
+	a.Editor.ConflictKind = kind
+	a.Editor.ConflictCloseAfter = closeAfter
+}
+
+func (a *State) finishEditorSave(f *EditorFile, meta sftppkg.FileMeta, version uint64, closeAfter bool) {
+	f.RemoteSize = meta.Size
+	f.RemoteModTime = meta.ModTime
+	f.RemoteChanged = false
+	f.RemoteMissing = false
+	f.Err = ""
+	if f.Editor != nil && f.Editor.Buffer != nil {
+		if f.Editor.Buffer.Version() == version {
+			f.Editor.Buffer.MarkSaved()
+			f.Notice = i18n.T("editor.status.saved")
+		} else {
+			f.Notice = i18n.T("editor.status.savedAgain")
+		}
+	}
+	a.refreshSFTPAfterEditorSave(f.HostID, f.Path)
+	if closeAfter && !f.Dirty() {
+		a.closeEditorFileNow(f.Key)
+	}
+}
+
+// EditorCancelConflict keeps local content and stops saving.
+func (a *State) EditorCancelConflict() {
+	a.Editor.ConflictOpen = false
+	a.Editor.ConflictKey = ""
+	a.Editor.ConflictKind = ""
+	a.Editor.ConflictCloseAfter = false
+	a.editorChanged()
+}
+
+// EditorReloadConflict discards local edits and reloads the remote file.
+func (a *State) EditorReloadConflict() {
+	key := a.Editor.ConflictKey
+	a.Editor.ConflictOpen = false
+	a.Editor.ConflictKey = ""
+	a.Editor.ConflictKind = ""
+	a.Editor.ConflictCloseAfter = false
+	if key != "" {
+		a.editorLoad(key)
+	} else {
+		a.editorChanged()
+	}
+}
+
+// EditorOverwriteConflict writes the local content over the remote file
+// despite the conflict; a deleted remote file is recreated.
+func (a *State) EditorOverwriteConflict() {
+	key := a.Editor.ConflictKey
+	kind := a.Editor.ConflictKind
+	closeAfter := a.Editor.ConflictCloseAfter
+	a.Editor.ConflictOpen = false
+	a.Editor.ConflictKey = ""
+	a.Editor.ConflictKind = ""
+	a.Editor.ConflictCloseAfter = false
+	if key == "" {
+		a.editorChanged()
+		return
+	}
+	a.editorWriteNow(key, closeAfter, kind == "deleted")
+}
+
+func (a *State) editorWriteNow(key string, closeAfter, create bool) {
+	f := a.EditorFileByKey(key)
+	if f == nil || f.Loading || f.Saving || f.ReadOnly || f.Editor == nil || f.Editor.Buffer == nil {
+		return
+	}
+	buf := f.Editor.Buffer
+	content, version, err := snapshotBuffer(buf)
+	if err != nil {
+		f.Err = i18n.Tf("editor.error.save", err.Error())
+		a.editorChanged()
+		return
+	}
+	client := a.editorFiles()
+	if client == nil {
+		f.Err = i18n.T("editor.error.backendNotReady")
+		a.editorChanged()
+		return
+	}
 	hostID, remotePath := f.HostID, f.Path
 	a.editorSeq++
 	f.seq = a.editorSeq
@@ -229,15 +491,8 @@ func (a *State) EditorSaveFile(key string, closeAfter bool) {
 	f.Err = ""
 	f.Notice = ""
 	a.editorChanged()
-	b := a.Backend
-	if b == nil {
-		f.Saving = false
-		f.Err = i18n.T("editor.error.backendNotReady")
-		a.editorChanged()
-		return
-	}
 	go func() {
-		err := b.SFTP.WriteSFTPFile(hostID, remotePath, content)
+		meta, writeErr := client.WriteSFTPFile(hostID, remotePath, content, create)
 		a.Post(func() {
 			f := a.EditorFileByKey(key)
 			if f == nil || f.seq != seq {
@@ -245,26 +500,11 @@ func (a *State) EditorSaveFile(key string, closeAfter bool) {
 			}
 			defer a.editorChanged()
 			f.Saving = false
-			if err != nil {
-				f.Err = i18n.Tf("editor.error.save", err.Error())
+			if writeErr != nil {
+				f.Err = i18n.Tf("editor.error.save", writeErr.Error())
 				return
 			}
-			if f.Editor != nil && f.Editor.Buffer != nil {
-				if f.Editor.Buffer.Version() == version {
-					f.Editor.Buffer.MarkSaved()
-					f.Err = ""
-					f.Notice = i18n.T("editor.status.saved")
-				} else {
-					f.Notice = i18n.T("editor.status.savedAgain")
-				}
-			}
-			a.refreshSFTPAfterEditorSave(hostID, remotePath)
-			if closeAfter {
-				if f.Dirty() {
-					return
-				}
-				a.closeEditorFileNow(key)
-			}
+			a.finishEditorSave(f, meta, version, closeAfter)
 		})
 	}()
 }
@@ -355,6 +595,9 @@ func (a *State) closeEditorFileNow(key string) {
 // dirty files exist it opens the confirmation dialog instead.
 func (a *State) EditorWindowCloseRequested() bool {
 	if a.EditorDirtyCount() > 0 {
+		a.Editor.CloseTabOpen = false
+		a.Editor.ReloadOpen = false
+		a.Editor.ConflictOpen = false
 		a.Editor.CloseWindowOpen = true
 		a.editorChanged()
 		return false

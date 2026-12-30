@@ -25,10 +25,12 @@ func TestViewLightThemeUsesPrimaryTextColor(t *testing.T) {
 		theme.Apply(c, theme.ModeLight, 100)
 		t := c.Theme()
 		ui.Column(c).Background(t.Surface).Padding(8).Children(func() {
-			markdown.View(c, "磁盘空间查看结果如下：\n\n| 文件系统 | 大小 |\n|---|---|\n| /dev/vda3 | 197G |")
+			// ASCII text so the test does not depend on CJK fonts being
+			// installed on the CI runner: glyphs must actually rasterize.
+			markdown.View(c, "Disk usage result:\n\n| Filesystem | Size |\n|---|---|\n| /dev/vda3 | 197G |")
 		})
 	}, 800, 400)
-	r, ok := tt.Find("磁盘空间查看结果如下：")
+	r, ok := tt.Find("Disk usage result:")
 	if !ok {
 		t.Fatalf("message text missing: %q", tt.Texts())
 	}
